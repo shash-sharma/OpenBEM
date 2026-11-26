@@ -21,7 +21,9 @@
 #include <string>
 #include <memory>
 
+#include "types.hpp"
 #include "materials.hpp"
+#include "geometry/mesh/triangle_mesh.hpp"
 #include "geometry/mesh/triangle_mesh_view.hpp"
 
 
@@ -32,6 +34,15 @@ namespace bem
 * \ingroup geom
 * @{
 */
+
+/**
+* @brief Enum defining the surface type of a component.
+*/
+enum class SurfaceType
+{
+    PENETRABLE, CLOSED_PEC, OPEN_PEC
+};
+
 
 /**
 * @brief Class that defines a component in a structure.
@@ -57,6 +68,7 @@ public:
         const bool cache_mesh = false
         ):
             mesh_view_(mesh_view),
+            closed_(is_closed(mesh_view)),
             material_(std::make_shared<MaterialType> (material)),
             name_(name),
             cache_mesh_(cache_mesh)
@@ -80,6 +92,7 @@ public:
         const bool cache_mesh = false
         ):
             mesh_view_(mesh_view),
+            closed_(is_closed(mesh_view)),
             material_(other.material_),
             name_(other.name_),
             cache_mesh_(cache_mesh)
@@ -104,6 +117,29 @@ public:
     */
     const Material& material() const
     { return *material_; };
+
+
+    /**
+    * @brief Returns whether the component is closed.
+    * @return Whether the component is closed.
+    */
+    bool closed() const
+    { return closed_; };
+
+
+    /**
+    * @brief Returns the surface type of the component.
+    * @return Surface type of the component.
+    */
+    SurfaceType surface_type() const
+    {
+        SurfaceType result = SurfaceType::PENETRABLE;
+        if (material_->pec() && closed_)
+            result = SurfaceType::CLOSED_PEC;
+        else if (material_->pec())
+            result = SurfaceType::OPEN_PEC;
+        return result;
+    };
 
 
     /**
@@ -161,7 +197,23 @@ public:
 
 private:
 
+    /**
+    * @brief Checks whether a mesh view is closed.
+    * @param[in] mesh_view - Mesh view to check.
+    * @return Whether the mesh view is closed.
+    */
+    static bool is_closed(const TriangleMeshView<dim>& mesh_view)
+    {
+        bool result = true;
+        for (const Index edge: mesh_view.edge_inds())
+            if (mesh_view.parent_mesh().edge_faces()(1, edge) == -1)
+                result = false;
+        return result;
+    };
+
+
     const TriangleMeshView<dim> mesh_view_;
+    const bool closed_;
     std::shared_ptr<Material> material_ = std::make_shared<PerfectDielectricMaterial> (
         PerfectDielectricMaterial(1, 1)
         );
