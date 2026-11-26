@@ -183,6 +183,13 @@ public:
 
 
     /**
+    * @brief Returns whether the material is a perfect electric conductor.
+    * @return Whether the material is a perfect electric conductor.
+    */
+    virtual bool pec() const { return false; };
+
+
+    /**
     * @brief Virtual destructor.
     */
     virtual ~Material() = default;
@@ -303,6 +310,64 @@ public:
 protected:
 
     const Float loss_tan_ = 0;
+
+};
+
+
+/**
+* @brief Class defining a perfect electric conductor (PEC).
+*/
+class PecMaterial: public Material
+{
+public:
+
+    /**
+    * @brief Constructs a `PecMaterial`.
+    */
+    PecMaterial(): Material(one, one, 0) {};
+
+    bool pec() const override { return true; };
+
+    bool good_conductor(const Float) const override { return true; };
+
+    Complex eps() const override
+    { throw std::logic_error("PecMaterial::eps(): a PEC has no interior field."); };
+
+    Complex epsr() const override
+    { throw std::logic_error("PecMaterial::epsr(): a PEC has no interior field."); };
+
+    Complex eps_eff(const Float) const override
+    { throw std::logic_error("PecMaterial::eps_eff(): a PEC has no interior field."); };
+
+    Complex epsr_eff(const Float) const override
+    { throw std::logic_error("PecMaterial::epsr_eff(): a PEC has no interior field."); };
+
+    Complex mu() const override
+    { throw std::logic_error("PecMaterial::mu(): a PEC has no interior field."); };
+
+    Complex mur() const override
+    { throw std::logic_error("PecMaterial::mur(): a PEC has no interior field."); };
+
+    Float sigma() const override
+    { throw std::logic_error("PecMaterial::sigma(): a PEC has no interior field."); };
+
+    Float loss_tan(const Float) const override
+    { throw std::logic_error("PecMaterial::loss_tan(): a PEC has no interior field."); };
+
+    Complex eta(const Float) const override
+    { throw std::logic_error("PecMaterial::eta(): a PEC has no interior field."); };
+
+    Complex k(const Float) const override
+    { throw std::logic_error("PecMaterial::k(): a PEC has no interior field."); };
+
+    Float wvl(const Float) const override
+    { throw std::logic_error("PecMaterial::wvl(): a PEC has no interior field."); };
+
+    Complex c(const Float) const override
+    { throw std::logic_error("PecMaterial::c(): a PEC has no interior field."); };
+
+    Float skin_depth(const Float) const override
+    { throw std::logic_error("PecMaterial::skin_depth(): a PEC has no interior field."); };
 
 };
 
