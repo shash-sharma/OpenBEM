@@ -137,6 +137,14 @@ public:
 
 
     /**
+    * @brief Returns whether edges are decoupled.
+    * @return Whether edges are decoupled.
+    */
+    bool decoupled_edges() const
+    { return decoupled_edges_; };
+
+
+    /**
     * @brief Returns index pairs of vertices of each edge in the mesh.
     * @return Edge-wise pairs of vertex indices.
     */

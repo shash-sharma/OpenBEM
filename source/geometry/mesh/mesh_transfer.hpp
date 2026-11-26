@@ -48,13 +48,22 @@ public:
      * @param[in] msh_filename - Path to the GMSH v2 mesh file.
      * @param[in] decoupled_edges - If true, edges are unique to each face (optional).
      * @details
-     * It is assumed that all physical surfaces are numbered consecutively from 1 onwards.
+     * Each physical surface becomes a component, in ascending order of physical tag, and the face
+     * tags of the mesh are the resulting component indices.
      */
     static void read_gmsh_v2(
         Structure<3>& structure,
         const std::string msh_filename,
         const bool decoupled_edges = false
         );
+
+
+    /**
+     * @brief Checks that each component of a mesh is manifold, makes the orientation of its faces
+     * consistent, and flips every face of each closed component whose normals point inward.
+     * @param[in,out] mesh - Mesh whose face tags are component indices.
+     */
+    static void validate(TriangleMesh<3>& mesh);
 
 
     /**

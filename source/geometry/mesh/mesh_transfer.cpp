@@ -19,12 +19,16 @@
 
 #include <fstream>
 #include <sstream>
+#include <iostream>
 #include <stdexcept>
 #include <vector>
 #include <algorithm>
 #include <numeric>
 #include <string>
 #include <map>
+#include <utility>
+
+#include <external/Eigen/Dense>
 
 #include "types.hpp"
 #include "geometry/structure.hpp"
@@ -71,7 +75,7 @@ void MeshTransfer::read_gmsh_v2(
 
     std::map<Index, Index> surface_to_num_faces;
     std::map<Index, Index> physical_to_num_faces;
-    std::vector<std::string> physical_names;
+    std::map<Index, std::string> surface_names;
 
     uint8_t elm_map = 2;
 
@@ -113,11 +117,12 @@ void MeshTransfer::read_gmsh_v2(
         if (in_physical_names)
         {
             std::istringstream iss(line);
-            Index n1, n2;
+            Index dimension, tag;
             std::string name;
-            iss >> n1 >> n2 >> name;
+            iss >> dimension >> tag >> name;
             name.erase(std::remove(name.begin(), name.end(), '\"' ), name.end());
-            physical_names.push_back(name);
+            if (dimension == 2)
+                surface_names[tag - 1] = name;
             continue;
         }
 
@@ -143,6 +148,18 @@ void MeshTransfer::read_gmsh_v2(
                     physical_to_num_faces[phys_tag]++;
             }
         }
+    }
+
+    std::map<Index, Index> component_index;
+    std::vector<std::string> component_names;
+    for (const auto& entry: physical_to_num_faces)
+    {
+        std::string group_name = "unnamed";
+        if (surface_names.find(entry.first) != surface_names.end())
+            group_name = surface_names[entry.first];
+
+        component_index[entry.first] = component_names.size();
+        component_names.push_back(group_name + "_physical_id_" + std::to_string(entry.first));
     }
 
     EigMatNX<Float, 3> vertices = EigMatNX<Float, 3>::Zero(3, num_vertices);
@@ -221,8 +238,7 @@ void MeshTransfer::read_gmsh_v2(
                 // Convert from 1-based to 0-based indexing
                 faces(ii, face_idx) = v - 1;
             }
-            // Convert from 1-based to 0-based indexing
-            face_tags[face_idx] = ptag;
+            face_tags[face_idx] = component_index[ptag];
             face_idx++;
         }
     }
@@ -237,6 +253,7 @@ void MeshTransfer::read_gmsh_v2(
         new_pos_of_old[order[new_pos]] = new_pos;
 
     structure.mesh().set_data(vertices, faces, face_tags, decoupled_edges);
+    validate(structure.mesh());
 
     for (auto& [key, value]: surface_faces)
         for (Index jj = 0; jj < value.size(); ++jj)
@@ -254,10 +271,160 @@ void MeshTransfer::read_gmsh_v2(
     }
     for (const auto& [key, value]: physical_faces)
     {
-        std::string name = physical_names[key] + "_physical_id_" + std::to_string(key);
+        const std::string& name = component_names[component_index[key]];
         TriangleMeshView<3> view (structure.mesh(), value, name);
         Component<3> comp (view, PerfectDielectricMaterial(1, 1), name, true);
         structure.add_component(comp);
+    }
+
+    return;
+
+};
+
+
+void MeshTransfer::validate(TriangleMesh<3>& mesh)
+{
+
+    Index num_components = 0;
+    if (mesh.num_faces() > 0)
+        num_components = mesh.face_tags().maxCoeff() + 1;
+
+    EigRowVec<Index> face_count = EigRowVec<Index>::Zero(1, mesh.num_edges());
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+        for (uint8_t kk = 0; kk < 3; ++kk)
+            face_count[mesh.face_edges()(kk, face)] += 1;
+
+    auto location = [&] (const Index edge) -> std::string
+    {
+        return "component " + std::to_string(mesh.face_tags()[mesh.edge_faces()(0, edge)]) +
+            " at the edge between vertices " + std::to_string(mesh.edges()(0, edge)) + " and " +
+            std::to_string(mesh.edges()(1, edge));
+    };
+
+    std::vector<bool> closed (num_components, true);
+
+    for (Index edge = 0; edge < mesh.num_edges(); ++edge)
+    {
+        if (face_count[edge] == 1)
+            closed[mesh.face_tags()[mesh.edge_faces()(0, edge)]] = false;
+        else if (face_count[edge] > 2)
+            throw std::invalid_argument(
+                "MeshTransfer::validate(): non-manifold " + location(edge) + "."
+                );
+    }
+
+    std::vector<bool> flipped (mesh.num_faces(), false);
+    std::vector<bool> visited (mesh.num_faces(), false);
+
+    auto direction = [&] (const Index face, const uint8_t kk) -> Index
+    {
+        Index result = -1;
+        if (mesh.faces()(kk, face) == mesh.edges()(0, mesh.face_edges()(kk, face)))
+            result = 1;
+        if (flipped[face])
+            result = -result;
+        return result;
+    };
+
+    for (Index seed = 0; seed < mesh.num_faces(); ++seed)
+    {
+        if (visited[seed])
+            continue;
+
+        visited[seed] = true;
+        std::vector<Index> surface { seed };
+
+        for (Index pos = 0; pos < (Index) surface.size(); ++pos)
+        {
+            const Index face = surface[pos];
+
+            for (uint8_t kk = 0; kk < 3; ++kk)
+            {
+                const Index edge = mesh.face_edges()(kk, face);
+                if (face_count[edge] != 2)
+                    continue;
+
+                Index other = mesh.edge_faces()(0, edge);
+                if (other == face)
+                    other = mesh.edge_faces()(1, edge);
+
+                uint8_t other_kk = 0;
+                for (uint8_t jj = 0; jj < 3; ++jj)
+                    if (mesh.face_edges()(jj, other) == edge)
+                        other_kk = jj;
+
+                const bool consistent = (direction(other, other_kk) != direction(face, kk));
+
+                if (!visited[other])
+                {
+                    if (!consistent)
+                        flipped[other] = true;
+                    visited[other] = true;
+                    surface.push_back(other);
+                }
+                else if (!consistent)
+                    throw std::invalid_argument(
+                        "MeshTransfer::validate(): non-orientable surface in " + location(edge) + "."
+                        );
+            }
+        }
+    }
+
+    std::vector<Index> consistency_flips (num_components, 0);
+    std::vector<Float> signed_volume (num_components, 0);
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        const Index component = mesh.face_tags()[face];
+
+        const EigColVecN<Float, 3> v0 = mesh.vertices().col(mesh.faces()(0, face));
+        const EigColVecN<Float, 3> v1 = mesh.vertices().col(mesh.faces()(1, face));
+        const EigColVecN<Float, 3> v2 = mesh.vertices().col(mesh.faces()(2, face));
+        Float contribution = v0.dot(v1.cross(v2)) / 6;
+
+        if (flipped[face])
+        {
+            consistency_flips[component] += 1;
+            contribution = -contribution;
+        }
+
+        signed_volume[component] += contribution;
+    }
+
+    std::vector<bool> outward_flip (num_components, false);
+
+    for (Index component = 0; component < num_components; ++component)
+    {
+        if (consistency_flips[component] > 0)
+            std::cout << "MeshTransfer::validate(): [Warning] flipped " << consistency_flips[component]
+                      << " faces of component " << component
+                      << " to make its orientation consistent." << std::endl;
+
+        if (closed[component] && signed_volume[component] < 0)
+        {
+            outward_flip[component] = true;
+            std::cout << "MeshTransfer::validate(): [Warning] flipped every face of component "
+                      << component << " to point outward." << std::endl;
+        }
+    }
+
+    EigMatNX<Index, 3> oriented_faces = mesh.faces();
+    bool any_flipped = false;
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        if (flipped[face] != outward_flip[mesh.face_tags()[face]])
+        {
+            std::swap(oriented_faces(1, face), oriented_faces(2, face));
+            any_flipped = true;
+        }
+    }
+
+    if (any_flipped)
+    {
+        const EigMatNX<Float, 3> vertices = mesh.vertices();
+        const EigRowVec<Index> face_tags = mesh.face_tags();
+        mesh.set_data(vertices, oriented_faces, face_tags, mesh.decoupled_edges());
     }
 
     return;
