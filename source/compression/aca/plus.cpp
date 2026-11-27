@@ -108,68 +108,84 @@ void AcaPlus::compute(
 
     const auto refresh_ref_row = [&] ()
     {
-        ref_row = num_rows;
-        Float min_coverage = 0;
-        Float min_val = 0;
-
-        for (Index row = 0; row < num_rows; ++row)
+        for (Index attempt = 0; attempt <= num_rows; ++attempt)
         {
-            if (used_rows[row] || probed_rows[row])
-                continue;
+            ref_row = num_rows;
+            Float min_coverage = 0;
+            Float min_val = 0;
 
-            const Float coverage = mat.u().row(row).squaredNorm();
-
-            Float val = 0;
-            if (ref_col < num_cols)
-                val = std::abs(ref_col_res[row]);
-
-            if (ref_row == num_rows || coverage < min_coverage ||
-                (coverage == min_coverage && val < min_val))
+            for (Index row = 0; row < num_rows; ++row)
             {
-                ref_row = row;
-                min_coverage = coverage;
-                min_val = val;
+                if (used_rows[row] || probed_rows[row])
+                    continue;
+
+                const Float coverage = mat.u().row(row).squaredNorm();
+
+                Float val = 0;
+                if (ref_col < num_cols)
+                    val = std::abs(ref_col_res[row]);
+
+                if (ref_row == num_rows || coverage < min_coverage ||
+                    (coverage == min_coverage && val < min_val))
+                {
+                    ref_row = row;
+                    min_coverage = coverage;
+                    min_val = val;
+                }
             }
+
+            if (ref_row == num_rows)
+                return;
+
+            probed_rows[ref_row] = true;
+            ref_row_res = residual_row(ref_row);
+
+            if (ref_row_res.norm() > 0)
+                return;
+
+            used_rows[ref_row] = true;
         }
-
-        if (ref_row == num_rows)
-            return;
-
-        probed_rows[ref_row] = true;
-        ref_row_res = residual_row(ref_row);
     };
 
     const auto refresh_ref_col = [&] ()
     {
-        ref_col = num_cols;
-        Float min_coverage = 0;
-        Float min_val = 0;
-
-        for (Index col = 0; col < num_cols; ++col)
+        for (Index attempt = 0; attempt <= num_cols; ++attempt)
         {
-            if (used_cols[col] || probed_cols[col])
-                continue;
+            ref_col = num_cols;
+            Float min_coverage = 0;
+            Float min_val = 0;
 
-            const Float coverage = mat.v().row(col).squaredNorm();
-
-            Float val = 0;
-            if (ref_row < num_rows)
-                val = std::abs(ref_row_res[col]);
-
-            if (ref_col == num_cols || coverage < min_coverage ||
-                (coverage == min_coverage && val < min_val))
+            for (Index col = 0; col < num_cols; ++col)
             {
-                ref_col = col;
-                min_coverage = coverage;
-                min_val = val;
+                if (used_cols[col] || probed_cols[col])
+                    continue;
+
+                const Float coverage = mat.v().row(col).squaredNorm();
+
+                Float val = 0;
+                if (ref_row < num_rows)
+                    val = std::abs(ref_row_res[col]);
+
+                if (ref_col == num_cols || coverage < min_coverage ||
+                    (coverage == min_coverage && val < min_val))
+                {
+                    ref_col = col;
+                    min_coverage = coverage;
+                    min_val = val;
+                }
             }
+
+            if (ref_col == num_cols)
+                return;
+
+            probed_cols[ref_col] = true;
+            ref_col_res = residual_col(ref_col);
+
+            if (ref_col_res.norm() > 0)
+                return;
+
+            used_cols[ref_col] = true;
         }
-
-        if (ref_col == num_cols)
-            return;
-
-        probed_cols[ref_col] = true;
-        ref_col_res = residual_col(ref_col);
     };
 
     const auto probes_converged = [&] (const Float norm) -> bool
