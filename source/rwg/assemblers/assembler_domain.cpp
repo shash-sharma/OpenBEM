@@ -32,26 +32,26 @@ namespace bem
 
 AssemblerDomain::AssemblerDomain(
     const TriangleMesh<3>& mesh,
-    const PairPattern pair_pattern,
+    const AssemblerPattern pattern,
     const std::vector<bool>& face_mask
     ):
     AssemblerDomain(mesh, mesh, std::nullopt, face_mask, face_mask)
 {
 
-    pair_pattern_ = pair_pattern;
+    pattern_ = pattern;
 
-    if (pair_pattern_ == PairPattern::ALL)
+    if (pattern_ == AssemblerPattern::ALL)
         return;
 
-    if (pair_pattern_ == PairPattern::LISTED)
+    if (pattern_ == AssemblerPattern::LISTED)
         throw std::invalid_argument(
             "AssemblerDomain(): `LISTED` needs the constructor that takes a pair list."
             );
 
-    else if (pair_pattern_ == PairPattern::SELF)
+    else if (pattern_ == AssemblerPattern::SELF)
         pairs_ = obs_faces_.replicate(2, 1);
 
-    else if (pair_pattern_ == PairPattern::ADJACENT)
+    else if (pattern_ == AssemblerPattern::ADJACENT)
     {
         std::vector<std::pair<Index, Index>> pairs;
         pairs.reserve(4 * obs_faces_.size());
@@ -120,7 +120,7 @@ AssemblerDomain::AssemblerDomain(
 
     if (pairs.has_value())
     {
-        pair_pattern_ = PairPattern::LISTED;
+        pattern_ = AssemblerPattern::LISTED;
 
         std::vector<Index> kept;
         kept.reserve(pairs->cols());
@@ -148,7 +148,7 @@ AssemblerDomain::AssemblerDomain(
     }
     else
     {
-        pair_pattern_ = PairPattern::ALL;
+        pattern_ = AssemblerPattern::ALL;
 
         for (Index face = 0; face < obs_mesh_.num_faces(); ++face)
             if (obs_mask_[face])
@@ -172,10 +172,10 @@ Index AssemblerDomain::num_pairs() const
 
     Index num = 0;
 
-    if (pair_pattern_ == PairPattern::ALL)
+    if (pattern_ == AssemblerPattern::ALL)
         num = obs_faces_.size() * src_faces_.size();
-    else if (pair_pattern_ == PairPattern::SELF || pair_pattern_ == PairPattern::ADJACENT ||
-             pair_pattern_ == PairPattern::LISTED)
+    else if (pattern_ == AssemblerPattern::SELF || pattern_ == AssemblerPattern::ADJACENT ||
+             pattern_ == AssemblerPattern::LISTED)
         num = pairs_.cols();
 
     return num;
@@ -188,13 +188,13 @@ EigColVecN<Index, 2> AssemblerDomain::face_pair(const Index ii) const
 
     EigColVecN<Index, 2> face_pair;
 
-    if (pair_pattern_ == PairPattern::ALL)
+    if (pattern_ == AssemblerPattern::ALL)
     {
         const Index num_src = src_faces_.size();
         face_pair << obs_faces_[ii / num_src], src_faces_[ii % num_src];
     }
-    else if (pair_pattern_ == PairPattern::SELF || pair_pattern_ == PairPattern::ADJACENT ||
-             pair_pattern_ == PairPattern::LISTED)
+    else if (pattern_ == AssemblerPattern::SELF || pattern_ == AssemblerPattern::ADJACENT ||
+             pattern_ == AssemblerPattern::LISTED)
         face_pair = pairs_.col(ii);
 
     return face_pair;

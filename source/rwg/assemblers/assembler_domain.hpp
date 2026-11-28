@@ -36,7 +36,7 @@ namespace bem
 /**
 * @brief Types of interaction between observation and source triangles.
 */
-enum class PairPattern
+enum class AssemblerPattern
 {
     ALL,
     SELF,
@@ -53,15 +53,15 @@ class AssemblerDomain
 public:
 
     /**
-    * @brief Constructs an `AssemblerDomain` from a pair pattern on one mesh.
+    * @brief Constructs an `AssemblerDomain` from an assembler pattern on one mesh.
     * @param[in] mesh - Mesh holding both the observation and the source faces.
-    * @param[in] pair_pattern - Which pairs interact: `ALL`, `SELF` or `ADJACENT` (optional).
+    * @param[in] pattern - Which pairs interact: `ALL`, `SELF` or `ADJACENT` (optional).
     * @param[in] face_mask - One entry per face: `true` includes the face, `false` excludes it, on
     * both the observation and the source side; empty includes all faces (optional).
     */
     AssemblerDomain(
         const TriangleMesh<3>& mesh,
-        const PairPattern pair_pattern = PairPattern::ALL,
+        const AssemblerPattern pattern = AssemblerPattern::ALL,
         const std::vector<bool>& face_mask = {}
         );
 
@@ -102,9 +102,9 @@ public:
 
     /**
     * @brief Returns the pattern type of triangle pair interactions.
-    * @return Pair pattern.
+    * @return Assembler pattern.
     */
-    PairPattern pair_pattern() const { return pair_pattern_; };
+    AssemblerPattern pattern() const { return pattern_; };
 
 
     /**
@@ -176,7 +176,7 @@ protected:
 
     const TriangleMesh<3>& obs_mesh_;
     const TriangleMesh<3>& src_mesh_;
-    PairPattern pair_pattern_ = PairPattern::ALL;
+    AssemblerPattern pattern_ = AssemblerPattern::ALL;
 
     std::vector<bool> obs_mask_;
     std::vector<bool> src_mask_;

@@ -79,9 +79,9 @@ public:
         index_set_(index_set),
         use_integration_cache_(use_integration_cache)
     {
-        if (domain_.pair_pattern() != PairPattern::ALL)
+        if (domain_.pattern() != AssemblerPattern::ALL)
             throw std::invalid_argument(
-                "BlockAssembler(): `domain` must have the `ALL` pair pattern."
+                "BlockAssembler(): `domain` must have the `ALL` assembler pattern."
                 );
 
         set_indices(index_set_);
