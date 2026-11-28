@@ -112,6 +112,22 @@ public:
 
 
     /**
+    * @brief Assembles the operator matrix blocks for several operators with the same degrees of freedom.
+    * @param[out] mats - Matrix pointers to store the assembled operator blocks, each sized to the
+    * block defined by `index_set_`.
+    * @param[in] ops - Operators that compute the coefficients to be assembled into `mats`.
+    * @param[in] k - Complex wavenumber.
+    * @param[in] obs_integrator - Integration object for the observation triangle for all operators.
+    */
+    void assemble(
+        std::vector<std::shared_ptr<MatrixBase<Complex>>>& mats,
+        const std::vector<std::shared_ptr<OperatorBase>>& ops,
+        const Complex k,
+        ObsIntegratorBase& obs_integrator
+        ) override;
+
+
+    /**
     * @brief Assembles a sub-block of the operator matrix block for a given operator object.
     * @param[out] mat - Matrix to store the assembled operator sub-block, sized to exactly
     * `local_rows.size() x local_cols.size()`.
@@ -149,9 +165,6 @@ public:
 
 
 protected:
-
-    using OperatorAssemblerBase::assemble;
-
 
     /**
     * @brief Computes face pairs from `obs_faces` and `src_faces`, evaluates `op` for each,

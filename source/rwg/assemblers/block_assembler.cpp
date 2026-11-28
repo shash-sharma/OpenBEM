@@ -5,14 +5,21 @@
 
 #include "rwg/assemblers/block_assembler.hpp"
 
+#include <vector>
 #include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
 #include <unordered_map>
 
 #include "types.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
+#include "geometry/primitives/triangle.hpp"
 #include "matrix/base.hpp"
 #include "matrix/eigen_matrix.hpp"
 #include "rwg/operators/base.hpp"
+#include "rwg/integrators/obs/base.hpp"
+#include "rwg/assemblers/base.hpp"
 #include "rwg/assemblers/assembler_domain.hpp"
 
 
@@ -56,6 +63,73 @@ void BlockAssembler::assemble(
         row_map_, col_map_,
         index_set_.num_rows(), index_set_.num_cols()
         );
+
+    return;
+
+};
+
+
+void BlockAssembler::assemble(
+    std::vector<std::shared_ptr<MatrixBase<Complex>>>& mats,
+    const std::vector<std::shared_ptr<OperatorBase>>& ops,
+    const Complex k,
+    ObsIntegratorBase& obs_integrator
+    )
+{
+
+    if (mats.size() != ops.size())
+        throw std::invalid_argument(
+            std::string("BlockAssembler::assemble(): `mats` must have been ") +
+            std::string("initialized and have the same size as `ops`.")
+            );
+
+    for (auto& mat : mats)
+        if (!mat)
+            throw std::runtime_error(
+                std::string("BlockAssembler::assemble(): Each matrix pointer in ") +
+                std::string("`mats` must have been initialized before assembly.")
+                );
+
+    if (ops.empty())
+        return;
+
+    for (const auto& op : ops)
+        if (op->obs_dof() != ops[0]->obs_dof() || op->src_dof() != ops[0]->src_dof())
+            throw std::invalid_argument(
+                "BlockAssembler::assemble(): All operators must have the same degrees of freedom."
+                );
+
+    const EigRowVec<Index> obs_faces = domain_.obs_faces_of(ops[0]->obs_dof(), index_set_.rows());
+    const EigRowVec<Index> src_faces = domain_.src_faces_of(ops[0]->src_dof(), index_set_.cols());
+
+    const Index num_src = src_faces.size();
+    const Index num_pairs = obs_faces.size() * num_src;
+
+    for (auto& mat : mats)
+        mat->resize(index_set_.num_rows(), index_set_.num_cols());
+
+    std::mutex mat_mutex;
+
+#pragma omp parallel for
+    for (Index ii = 0; ii < num_pairs; ++ii)
+    {
+        EigColVecN<Index, 2> face_pair;
+        face_pair << obs_faces[ii / num_src], src_faces[ii % num_src];
+
+        Triangle<3> obs_tri = domain_.obs_mesh().face_primitive(face_pair[0]);
+        Triangle<3> src_tri = domain_.src_mesh().face_primitive(face_pair[1]);
+
+        const std::vector<EigMat<Complex>> values = compute_face_pair(
+            ops, k, obs_tri, src_tri, obs_integrator
+            );
+
+        std::lock_guard<std::mutex> lock (mat_mutex);
+        for (Index jj = 0; jj < (Index) ops.size(); ++jj)
+            fill_matrix(*mats[jj], *ops[jj], face_pair, values[jj], row_map_, col_map_);
+    }
+
+    for (auto& mat : mats)
+        mat->assemble();
 
     return;
 
