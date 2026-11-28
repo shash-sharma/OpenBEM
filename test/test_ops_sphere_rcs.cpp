@@ -27,7 +27,8 @@
 #include "quadrature/triangle/gauss.hpp"
 #include "quadrature/line/gauss.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
@@ -74,7 +75,8 @@ void test_efie_pec()
 
 
     VectorHypersingularOp op_T;
-    OperatorAssembler assembler (mesh);
+    const AssemblerDomain domain (mesh);
+    FacePairAssembler assembler (domain);
 
     EigenMatrix<Complex> T;
     assembler.assemble(T, op_T, k);
@@ -185,7 +187,8 @@ void test_nmfie_pec()
 
     RotVectorDoubleLayerPvOp op_Kr_pv;
     VectorIdentityOp op_I;
-    OperatorAssembler assembler (mesh);
+    const AssemblerDomain domain (mesh);
+    FacePairAssembler assembler (domain);
 
     EigenMatrix<Complex> Kr, I;
     assembler.assemble(Kr, op_Kr_pv, k);

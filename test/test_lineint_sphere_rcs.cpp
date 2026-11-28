@@ -53,7 +53,8 @@ void test_cfie_pec_lineint()
 
     // Assembly
 
-    OperatorAssembler assembler (mesh);
+    const AssemblerDomain domain (mesh);
+    FacePairAssembler assembler (domain);
 
     EigenMatrix<Complex> T;
     assembler.assemble(T, op_T, k);

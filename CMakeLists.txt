@@ -191,8 +191,8 @@ set(SRC_FILES
     ${SRC_DIR}/rwg/operators/gram.cpp
     ${SRC_DIR}/rwg/projectors/single_layer.cpp
     ${SRC_DIR}/rwg/projectors/double_layer.cpp
-    ${SRC_DIR}/rwg/assemblers/indexing.cpp
-    ${SRC_DIR}/rwg/assemblers/operator_assembler.cpp
+    ${SRC_DIR}/rwg/assemblers/assembler_domain.cpp
+    ${SRC_DIR}/rwg/assemblers/face_pair_assembler.cpp
     ${SRC_DIR}/rwg/assemblers/block_assembler.cpp
     ${SRC_DIR}/rwg/assemblers/excitation_assembler.cpp
     ${SRC_DIR}/rwg/assemblers/projector_assembler.cpp

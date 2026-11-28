@@ -40,7 +40,7 @@
 
 #include "rwg/excitations/base.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
@@ -156,14 +156,7 @@ public:
         ExcitationBase& exc
         )
     {
-        std::vector<Index> obs_faces_vec (base::face_pairs_.cols());
-        EigRowVec<Index>::Map(&obs_faces_vec[0], base::face_pairs_.row(0).size()) = base::face_pairs_.row(0);
-
-        std::sort(obs_faces_vec.begin(), obs_faces_vec.end());
-        obs_faces_vec.erase(std::unique(obs_faces_vec.begin(), obs_faces_vec.end()), obs_faces_vec.end());
-
-        EigRowVec<Index> obs_faces = EigRowVec<Index>::Map(&obs_faces_vec[0], obs_faces_vec.size());
-        ExcitationAssembler exc_assembler (base::obs_mesh_, obs_faces);
+        ExcitationAssembler exc_assembler (base::obs_mesh_, base::domain_.obs_faces());
 
         Complex k = material.k(f);
         MatrixType inc (base::obs_mesh_.num_edges(), exc.num_excitations());
@@ -234,7 +227,7 @@ protected:
     VectorHypersingularProj proj_T_;
     VectorDoubleLayerProj proj_K_;
 
-    OperatorAssembler assembler_ = OperatorAssembler (base::obs_mesh_, base::src_mesh_, base::face_pairs_);
+    FacePairAssembler assembler_ = FacePairAssembler (base::domain_);
 
 };
 

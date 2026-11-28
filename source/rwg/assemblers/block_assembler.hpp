@@ -11,6 +11,7 @@
 #include <utility>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 
 #include "types.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
@@ -19,7 +20,7 @@
 #include "rwg/integrators/obs/strategic.hpp"
 #include "rwg/operators/base.hpp"
 #include "rwg/assemblers/base.hpp"
-#include "rwg/assemblers/indexing.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem::rwg
@@ -59,31 +60,30 @@ class BlockAssembler: public OperatorAssemblerBase
 public:
 
     /**
-    * @brief Constructs a `BlockAssembler` for a given mesh.
-    * @param[in] mesh - Triangle mesh for which the operator matrix is to be assembled.
+    * @brief Constructs a `BlockAssembler` for a given assembler domain.
+    * @param[in] domain - Interaction domain over which the operator matrix is to be assembled.
     * @param[in] index_set - Block index definition (optional).
     * @param[in] use_integration_cache - Whether to cache and reuse triangle-pair integrals (optional).
-    * @param[in] self_terms_only - Whether to assemble only each degree of freedom's self term,
-    * leaving every other entry at zero (optional).
     * @details
     * When `use_integration_cache` is `true`, cached values are reused whenever `op and `k` are
     * unchanged from the previous call. An operator that is otherwise reconfigured between calls
     * should clear the cache in between using `clear_cache()`. If no `index_set` is provided,
     * nothing is assembled until `set_indices()` is called with a valid block definition.
-    * `self_terms_only` keeps the entries where the observation and source degrees of freedom
-    * coincide.
     */
     BlockAssembler(
-        const TriangleMesh<3>& mesh,
+        const AssemblerDomain& domain,
         const IndexSet& index_set = IndexSet(EigRowVec<Index>(), EigRowVec<Index>()),
-        const bool use_integration_cache = false,
-        const bool self_terms_only = false
+        const bool use_integration_cache = false
         ):
-        mesh_(mesh),
+        domain_(domain),
         index_set_(index_set),
-        use_integration_cache_(use_integration_cache),
-        self_terms_only_(self_terms_only)
+        use_integration_cache_(use_integration_cache)
     {
+        if (domain_.pair_pattern() != PairPattern::ALL)
+            throw std::invalid_argument(
+                "BlockAssembler(): `domain` must have the `ALL` pair pattern."
+                );
+
         set_indices(index_set_);
         return;
     };
@@ -190,21 +190,16 @@ protected:
         );
 
 
-    const TriangleMesh<3>& mesh_;
+    const AssemblerDomain& domain_;
     IndexSet index_set_;
     std::unordered_map<Index, Index> row_map_;
     std::unordered_map<Index, Index> col_map_;
-
-    EigRowVec<Index> row_faces_from_edges_;
-    EigRowVec<Index> col_faces_from_edges_;
 
     const bool use_integration_cache_ = true;
     std::unordered_map<std::pair<Index, Index>, EigMat<Complex>, FacePairHash> integration_cache_;
     const OperatorBase* integration_cache_op_ = nullptr;
     Complex integration_cache_k_ = 0;
     std::mutex integration_cache_mutex_;
-
-    const bool self_terms_only_ = false;
 
 };
 

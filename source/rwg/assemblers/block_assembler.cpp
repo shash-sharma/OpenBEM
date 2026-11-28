@@ -13,7 +13,7 @@
 #include "matrix/base.hpp"
 #include "matrix/eigen_matrix.hpp"
 #include "rwg/operators/base.hpp"
-#include "rwg/assemblers/indexing.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem::rwg
@@ -33,9 +33,6 @@ void BlockAssembler::set_indices(const IndexSet& index_set)
     for (Index ii = 0; ii < index_set_.num_cols(); ++ii)
         col_map_.insert({ index_set_.cols()[ii], ii });
 
-    row_faces_from_edges_ = IndexGenerator::faces_from_edges(mesh_, index_set_.rows());
-    col_faces_from_edges_ = IndexGenerator::faces_from_edges(mesh_, index_set_.cols());
-
     return;
 
 };
@@ -50,11 +47,8 @@ void BlockAssembler::assemble(
 
     clear_cache();
 
-    ConstEigRef<EigRowVec<Index>> obs_faces = (op.obs_dof() == DofSpace::EDGE) ?
-        row_faces_from_edges_ : index_set_.rows();
-
-    ConstEigRef<EigRowVec<Index>> src_faces = (op.src_dof() == DofSpace::EDGE) ?
-        col_faces_from_edges_ : index_set_.cols();
+    const EigRowVec<Index> obs_faces = domain_.obs_faces_of(op.obs_dof(), index_set_.rows());
+    const EigRowVec<Index> src_faces = domain_.src_faces_of(op.src_dof(), index_set_.cols());
 
     assemble_from_faces(
         mat, op, k,
@@ -84,12 +78,7 @@ void BlockAssembler::assemble(
     std::unordered_map<Index, Index> local_row_map;
 
     if (all_rows)
-    {
-        if (op.obs_dof() == DofSpace::EDGE)
-            obs_faces = row_faces_from_edges_;
-        else if (op.obs_dof() == DofSpace::FACE)
-            obs_faces = index_set_.rows();
-    }
+        obs_faces = domain_.obs_faces_of(op.obs_dof(), index_set_.rows());
     else
     {
         std::vector<Index> rows_global_vec;
@@ -105,22 +94,14 @@ void BlockAssembler::assemble(
         EigRowVec<Index> rows_global = Eigen::Map<const EigRowVec<Index>> (
             rows_global_vec.data(), rows_global_vec.size()
             );
-        if (op.obs_dof() == DofSpace::EDGE)
-            obs_faces = IndexGenerator::faces_from_edges(mesh_, rows_global);
-        else if (op.obs_dof() == DofSpace::FACE)
-            obs_faces = rows_global;
+        obs_faces = domain_.obs_faces_of(op.obs_dof(), rows_global);
     }
 
     EigRowVec<Index> src_faces;
     std::unordered_map<Index, Index> local_col_map;
 
     if (all_cols)
-    {
-        if (op.src_dof() == DofSpace::EDGE)
-            src_faces = col_faces_from_edges_;
-        else if (op.src_dof() == DofSpace::FACE)
-            src_faces = index_set_.cols();
-    }
+        src_faces = domain_.src_faces_of(op.src_dof(), index_set_.cols());
     else
     {
         std::vector<Index> cols_global_vec;
@@ -136,10 +117,7 @@ void BlockAssembler::assemble(
         EigRowVec<Index> cols_global = Eigen::Map<const EigRowVec<Index>> (
             cols_global_vec.data(), cols_global_vec.size()
             );
-        if (op.src_dof() == DofSpace::EDGE)
-            src_faces = IndexGenerator::faces_from_edges(mesh_, cols_global);
-        else if (op.src_dof() == DofSpace::FACE)
-            src_faces = cols_global;
+        src_faces = domain_.src_faces_of(op.src_dof(), cols_global);
     }
 
     assemble_from_faces(
@@ -168,36 +146,8 @@ void BlockAssembler::assemble_from_faces(
     )
 {
 
-    EigMatNX<Index, 2> face_pairs = IndexGenerator::face_pairs(obs_faces, src_faces);
-
-    if (self_terms_only_)
-    {
-        Index kept = 0;
-
-        for (Index ii = 0; ii < face_pairs.cols(); ++ii)
-        {
-            bool keep = false;
-
-            if (op.obs_dof() == DofSpace::EDGE && op.src_dof() == DofSpace::EDGE)
-            {
-                for (uint8_t ee = 0; ee < 3; ++ee)
-                    for (uint8_t ff = 0; ff < 3; ++ff)
-                        if (mesh_.face_edges()(ee, face_pairs(0, ii)) ==
-                            mesh_.face_edges()(ff, face_pairs(1, ii)))
-                            keep = true;
-            }
-            else
-                keep = (face_pairs(0, ii) == face_pairs(1, ii));
-
-            if (keep)
-            {
-                face_pairs.col(kept) = face_pairs.col(ii);
-                kept += 1;
-            }
-        }
-
-        face_pairs.conservativeResize(2, kept);
-    }
+    const Index num_src = src_faces.size();
+    const Index num_pairs = obs_faces.size() * num_src;
 
     mat.resize(out_rows, out_cols);
 
@@ -215,12 +165,15 @@ void BlockAssembler::assemble_from_faces(
     std::mutex mat_mutex;
 
 #pragma omp parallel for
-    for (Index ii = 0; ii < face_pairs.cols(); ++ii)
+    for (Index ii = 0; ii < num_pairs; ++ii)
     {
+        EigColVecN<Index, 2> face_pair;
+        face_pair << obs_faces[ii / num_src], src_faces[ii % num_src];
+
         EigMat<Complex> values;
         bool cached = false;
 
-        std::pair<Index, Index> pair_key (face_pairs(0, ii), face_pairs(1, ii));
+        std::pair<Index, Index> pair_key (face_pair[0], face_pair[1]);
 
         if (use_integration_cache_)
         {
@@ -235,8 +188,8 @@ void BlockAssembler::assemble_from_faces(
 
         if (!cached)
         {
-            Triangle<3> obs_tri = mesh_.face_primitive(face_pairs(0, ii));
-            Triangle<3> src_tri = mesh_.face_primitive(face_pairs(1, ii));
+            Triangle<3> obs_tri = domain_.obs_mesh().face_primitive(face_pair[0]);
+            Triangle<3> src_tri = domain_.src_mesh().face_primitive(face_pair[1]);
 
             values = op.compute(
                 k, obs_tri, src_tri
@@ -251,7 +204,7 @@ void BlockAssembler::assemble_from_faces(
 
         {
             std::lock_guard<std::mutex> lock (mat_mutex);
-            fill_matrix(mat, op, face_pairs.col(ii), values, active_row_map, active_col_map);
+            fill_matrix(mat, op, face_pair, values, active_row_map, active_col_map);
         }
     }
 
@@ -275,20 +228,19 @@ void BlockAssembler::fill_matrix(
     if (values.size() == 0)
         return;
 
+    const TriangleMesh<3>& obs_mesh = domain_.obs_mesh();
+    const TriangleMesh<3>& src_mesh = domain_.src_mesh();
+
     if (op.obs_dof() == DofSpace::EDGE && op.src_dof() == DofSpace::EDGE)
     {
         for (uint8_t src_edge = 0; src_edge < 3; ++src_edge)
         {
-            Index col = mesh_.face_edges()(src_edge, face_pair[1]);
+            Index col = src_mesh.face_edges()(src_edge, face_pair[1]);
             auto icol = active_col_map.find(col);
             if (icol != active_col_map.end())
                 for (uint8_t obs_edge = 0; obs_edge < 3; ++obs_edge)
                 {
-                    Index row = mesh_.face_edges()(obs_edge, face_pair[0]);
-
-                    if (self_terms_only_ && row != col)
-                        continue;
-
+                    Index row = obs_mesh.face_edges()(obs_edge, face_pair[0]);
                     auto irow = active_row_map.find(row);
                     if (irow != active_row_map.end())
 // #pragma omp critical
@@ -302,7 +254,7 @@ void BlockAssembler::fill_matrix(
         Index row = active_row_map.at(face_pair[0]);
         for (uint8_t src_edge = 0; src_edge < 3; ++src_edge)
         {
-            Index col = mesh_.face_edges()(src_edge, face_pair[1]);
+            Index col = src_mesh.face_edges()(src_edge, face_pair[1]);
             auto icol = active_col_map.find(col);
             if (icol != active_col_map.end())
 // #pragma omp critical
@@ -315,7 +267,7 @@ void BlockAssembler::fill_matrix(
         Index col = active_col_map.at(face_pair[1]);
         for (uint8_t obs_edge = 0; obs_edge < 3; ++obs_edge)
         {
-            Index row = mesh_.face_edges()(obs_edge, face_pair[0]);
+            Index row = obs_mesh.face_edges()(obs_edge, face_pair[0]);
             auto irow = active_row_map.find(row);
             if (irow != active_row_map.end())
 // #pragma omp critical

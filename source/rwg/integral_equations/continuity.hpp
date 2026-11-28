@@ -27,7 +27,7 @@
 
 #include "rwg/integral_equations/base.hpp"
 #include "rwg/operators/incidence.hpp"
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 
 
 namespace bem::rwg
@@ -89,7 +89,7 @@ public:
 
 protected:
 
-    OperatorAssembler assembler_ = OperatorAssembler (base::obs_mesh_, base::src_mesh_, base::face_pairs_);
+    FacePairAssembler assembler_ = FacePairAssembler (base::domain_);
 
 };
 

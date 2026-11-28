@@ -26,7 +26,8 @@
 #include "types.hpp"
 #include "quadrature/line/gauss.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 
 #include "rwg/integrators/src/strategic.hpp"
 #include "rwg/integrators/obs/quadrature.hpp"
@@ -103,7 +104,8 @@ void test_unit_cube(OpType& op, Complex k)
     EigenMatrix<Complex, EigenMatrixType::EIGEN_DENSE> mat_dense;
     EigenMatrix<Complex, EigenMatrixType::EIGEN_SPARSE> mat_sparse;
 
-    OperatorAssembler assembler (mesh);
+    const AssemblerDomain domain (mesh);
+    FacePairAssembler assembler (domain);
 
     assembler.assemble(mat_dense, op, k);
     assembler.assemble(mat_sparse, op, k);

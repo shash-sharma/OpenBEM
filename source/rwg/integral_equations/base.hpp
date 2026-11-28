@@ -24,8 +24,8 @@
 #include "matrix/base.hpp"
 #include "matrix/eigen_matrix.hpp"
 
-#include "rwg/assemblers/indexing.hpp"
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 
 
 namespace bem::rwg
@@ -67,7 +67,7 @@ public:
         ):
             obs_mesh_(obs_mesh),
             src_mesh_(src_mesh),
-            face_pairs_(face_pairs),
+            domain_(obs_mesh, src_mesh, EigMatNX<Index, 2> (face_pairs)),
             flip_normals_(flip_normals) {};
 
 
@@ -84,7 +84,7 @@ public:
         ):
             obs_mesh_(obs_mesh),
             src_mesh_(src_mesh),
-            face_pairs_(IndexGenerator::face_pairs(obs_mesh, src_mesh)),
+            domain_(obs_mesh, src_mesh),
             flip_normals_(flip_normals) {};
 
 
@@ -102,7 +102,7 @@ public:
         ):
             obs_mesh_(mesh),
             src_mesh_(mesh),
-            face_pairs_(face_pairs),
+            domain_(mesh, mesh, EigMatNX<Index, 2> (face_pairs)),
             flip_normals_(flip_normals) {};
 
 
@@ -117,7 +117,7 @@ public:
         ):
             obs_mesh_(mesh),
             src_mesh_(mesh),
-            face_pairs_(IndexGenerator::face_pairs(mesh, mesh)),
+            domain_(mesh),
             flip_normals_(flip_normals) {};
 
 
@@ -131,7 +131,7 @@ protected:
 
     const TriangleMesh<3>& obs_mesh_;
     const TriangleMesh<3>& src_mesh_;
-    const EigMatNX<Index, 2> face_pairs_;
+    const AssemblerDomain domain_;
     const bool flip_normals_ = false;
 
 };

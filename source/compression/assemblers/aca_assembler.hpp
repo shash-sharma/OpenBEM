@@ -23,7 +23,7 @@
 #include "matrix/base.hpp"
 #include "rwg/operators/base.hpp"
 #include "rwg/assemblers/base.hpp"
-#include "rwg/assemblers/indexing.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 #include "compression/aca/base.hpp"
 
 
@@ -43,21 +43,21 @@ class AcaAssembler: public OperatorAssemblerBase
 public:
 
     /**
-    * @brief Constructs an `AcaAssembler` for a given mesh.
-    * @param[in] mesh - Triangle mesh for which the operator matrix is to be assembled.
+    * @brief Constructs an `AcaAssembler` for a given assembler domain.
+    * @param[in] domain - Interaction domain over which the operator matrix is to be assembled.
     * @param[in] aca - ACA algorithm used to compress the block.
     * @param[in] index_set - Row/column index definition of the block to compress (optional).
     * @param[in] recompress - Whether to recompress the block using a QR decomposition (optional).
     * @param[in] tol - Relative tolerance for ACA (optional).
     */
     AcaAssembler(
-        const TriangleMesh<3>& mesh,
+        const AssemblerDomain& domain,
         const AcaBase& aca,
         const IndexSet& index_set = IndexSet(EigRowVec<Index>(), EigRowVec<Index>()),
         const bool recompress = true,
         const Float tol = 1e-4
         ):
-        mesh_(mesh),
+        domain_(domain),
         aca_(aca),
         index_set_(index_set),
         recompress_(recompress),
@@ -90,7 +90,7 @@ public:
 
 protected:
 
-    const TriangleMesh<3>& mesh_;
+    const AssemblerDomain& domain_;
     const AcaBase& aca_;
     IndexSet index_set_;
     const bool recompress_;

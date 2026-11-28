@@ -27,7 +27,8 @@
 #include "quadrature/triangle/gauss.hpp"
 #include "quadrature/line/gauss.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
@@ -73,7 +74,8 @@ void test_cfie_pec()
     Float dist = 1e2 * lambda;
 
 
-    OperatorAssembler assm (mesh);
+    const AssemblerDomain domain (mesh);
+    FacePairAssembler assm (domain);
 
     std::vector<std::shared_ptr<OperatorBase>> op_ptrs {
         std::make_shared<VectorHypersingularOp> (),
@@ -137,7 +139,7 @@ void test_cfie_pec()
 
 
     VectorHypersingularProj op_T_proj;
-    ProjectorAssembler T_proj_assembler (cloud, mesh);
+    ProjectorAssembler<3> T_proj_assembler (cloud, mesh);
 
     EigenMatrix<Complex> T_proj;
     T_proj_assembler.assemble(T_proj, op_T_proj, k);

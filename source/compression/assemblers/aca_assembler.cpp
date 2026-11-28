@@ -41,7 +41,7 @@ void AcaAssembler::assemble(
     if (mat_lr == nullptr)
         throw std::invalid_argument("AcaAssembler::assemble(): `mat` must be a `LowRankMatrix`.");
 
-    BlockAssembler assm (mesh_, index_set_, true);
+    BlockAssembler assm (domain_, index_set_, true);
 
     auto eval = [&] (
         ConstEigRef<EigRowVec<Index>> local_rows,

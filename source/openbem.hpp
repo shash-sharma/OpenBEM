@@ -92,8 +92,8 @@
 #include "rwg/excitations/lumped_elements.hpp"
 
 #include "rwg/assemblers/base.hpp"
-#include "rwg/assemblers/indexing.hpp"
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/block_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"

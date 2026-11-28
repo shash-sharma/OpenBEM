@@ -15,8 +15,8 @@
 * Classes for assembling RWG-based BEM operator matrices.
 */
 
-#ifndef BEM_RWG_OP_ASSEMBLER_H
-#define BEM_RWG_OP_ASSEMBLER_H
+#ifndef BEM_RWG_FACE_PAIR_ASSEMBLER_H
+#define BEM_RWG_FACE_PAIR_ASSEMBLER_H
 
 #include <memory>
 #include <vector>
@@ -29,7 +29,7 @@
 #include "rwg/integrators/obs/strategic.hpp"
 #include "rwg/function_space.hpp"
 #include "rwg/assemblers/base.hpp"
-#include "rwg/assemblers/indexing.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem::rwg
@@ -43,7 +43,7 @@ namespace bem::rwg
 /**
 * @brief Class for generating operator matrices for RWG observation and source functions.
 */
-class OperatorAssembler: public OperatorAssemblerBase
+class FacePairAssembler: public OperatorAssemblerBase
 {
 
     using base = OperatorAssemblerBase;
@@ -51,37 +51,10 @@ class OperatorAssembler: public OperatorAssemblerBase
 public:
 
     /**
-    * @brief Constructs an `OperatorAssembler` for given observation and source meshes.
-    * @param[in] obs_mesh - Observation triangle mesh for which the operator matrix is to be assembled.
-    * @param[in] src_mesh - Source triangle mesh for which the operator matrix is to be assembled.
-    * @param[in] face_pairs - Observation (first row) and source (second row) triangle index pairs
-    * for which the operator matrix is to be assembled (optional).
+    * @brief Constructs a `FacePairAssembler` for a given assembler domain.
+    * @param[in] domain - Interaction domain over which the operator matrix is to be assembled.
     */
-    OperatorAssembler(
-        const TriangleMesh<3>& obs_mesh,
-        const TriangleMesh<3>& src_mesh,
-        const EigMatNX<Index, 2> face_pairs = EigMatNX<Index, 2>::Zero(2, 0)
-        ):
-            obs_mesh_(obs_mesh),
-            src_mesh_(src_mesh),
-            face_pairs_(face_pairs)
-    {
-        if (face_pairs_.cols() == 0)
-            face_pairs_ = IndexGenerator::face_pairs(obs_mesh_, src_mesh_);
-        return;
-    };
-
-
-    /**
-    * @brief Constructs an `OperatorAssembler` for a given mesh.
-    * @param[in] mesh - Triangle mesh for which the operator matrix is to be assembled.
-    * @param[in] face_pairs - Observation (first row) and source (second row) triangle index pairs
-    * for which the operator matrix is to be assembled (optional).
-    */
-    OperatorAssembler(
-        const TriangleMesh<3>& mesh,
-        const EigMatNX<Index, 2> face_pairs = EigMatNX<Index, 2>::Zero(2, 0)
-        ): OperatorAssembler(mesh, mesh, face_pairs) {};
+    FacePairAssembler(const AssemblerDomain& domain): domain_(domain) {};
 
 
     /**
@@ -144,9 +117,7 @@ public:
 
 protected:
 
-    const TriangleMesh<3>& obs_mesh_;
-    const TriangleMesh<3>& src_mesh_;
-    EigMatNX<Index, 2> face_pairs_;
+    const AssemblerDomain& domain_;
 
 };
 
@@ -157,7 +128,7 @@ protected:
 }
 
 #ifndef BEM_LINKED
-#include "rwg/assemblers/operator_assembler.cpp"
+#include "rwg/assemblers/face_pair_assembler.cpp"
 #endif
 
 #endif

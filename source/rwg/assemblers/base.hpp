@@ -29,7 +29,7 @@
 #include "rwg/projectors/base.hpp"
 #include "rwg/integrators/obs/base.hpp"
 #include "rwg/integrators/obs/strategic.hpp"
-#include "rwg/assemblers/indexing.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem::rwg
