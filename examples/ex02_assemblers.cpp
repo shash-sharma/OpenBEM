@@ -42,7 +42,8 @@
 #include "rwg/projectors/single_layer.hpp"
 #include "rwg/projectors/double_layer.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
@@ -128,12 +129,17 @@ int main(int argc, char** argv)
     // of having to write loops over triangles manually, OpenBEM provides assembler classes to do
     // this automatically.
 
-    // For each operator, we define an `OperatorAssembler` to assemble the matrix. This requires the
-    // header `rwg/assemblers/operator_assembler.hpp`.
+    // For each operator, we define a `FacePairAssembler` to assemble the matrix. This requires the
+    // headers `rwg/assemblers/assembler_domain.hpp` and `rwg/assemblers/face_pair_assembler.hpp`.
 
-    bem::rwg::OperatorAssembler assembler (structure.mesh());
+    // An assembler works on an `AssemblerDomain`, which specifies the observation and source meshes,
+    // and which of their triangles to assemble over. A domain constructed from a single mesh uses
+    // that mesh for both observation and source, and includes all of its triangles.
 
-    // The assembler takes the mesh as its constructor argument. Once created, we can perform the
+    const bem::AssemblerDomain domain (structure.mesh());
+    bem::rwg::FacePairAssembler assembler (domain);
+
+    // The assembler takes the domain as its constructor argument. Once created, we can perform the
     // actual matrix assembly for both operators using the assember's `assemble()` method.
 
     // Note: this is the step when the BEM matrices are actually assembled by computing
@@ -187,10 +193,11 @@ int main(int argc, char** argv)
     bem::rwg::RwgPlaneWave pw_e (dir, pol_e, pos, amp_e);
     bem::rwg::NxRwgPlaneWave pw_h (dir, pol_h, pos, amp_h);
 
-    // Now we'll use an `ExcitationAssembler` which works similarly to the `OperatorAssembler`
-    // above. This requires the header `rwg/assemblers/excitation_assembler.hpp`.
+    // Now we'll use an `ExcitationAssembler` which works similarly to the `FacePairAssembler`
+    // above, on the observation triangles of the same domain. This requires the header
+    // `rwg/assemblers/excitation_assembler.hpp`.
 
-    bem::rwg::ExcitationAssembler exc_assembler (structure.mesh());
+    bem::rwg::ExcitationAssembler exc_assembler (domain);
 
     // Now we'll use the assembler and its `assemble()` method, providing each plane wave object, to
     // obtain the excitation vectors for the TEFIE and the NMFIE.
@@ -256,10 +263,10 @@ int main(int argc, char** argv)
 
     // Next, similar to the RWG operators, define an assembler to assemble the projector matrix,
     // using the `ProjectorAssembler` class, which works in much the same way as the assembler
-    // classes we've already seen. This requires the header
-    // `rwg/assemblers/projector_assembler.hpp`.
+    // classes we've already seen, on the source triangles of the same domain. This requires the
+    // header `rwg/assemblers/projector_assembler.hpp`.
 
-    bem::rwg::ProjectorAssembler<3> proj_assembler (projection_points, structure.mesh());
+    bem::rwg::ProjectorAssembler<3> proj_assembler (projection_points, domain);
 
     // The template argument `3` indicates the dimension of the projected field, which is 3 in this
     // case since it's a vector field.

@@ -24,6 +24,7 @@
 #include "geometry/mesh/triangle_mesh.hpp"
 #include "geometry/point_cloud.hpp"
 #include "rwg/assemblers/base.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem
@@ -58,24 +59,16 @@ class ProjectorAssembler: public ProjectorAssemblerBase<obs_dim>
 public:
 
     /**
-    * @brief Constructs a `ProjectorAssembler` for given observation points and source mesh.
+    * @brief Constructs a `ProjectorAssembler` for given observation points and the source side of a given domain.
     * @param[in] obs_cloud - Observation point cloud on which to project fields.
-    * @param[in] mesh - Source triangle mesh for which the projector matrix is to be assembled.
-    * @param[in] faces - Source triangle indices for which the projector matrix is to be assembled.
+    * @param[in] domain - Assembler domain whose source faces are projected.
     */
     ProjectorAssembler(
         const PointCloud<3>& obs_cloud,
-        const TriangleMesh<3>& mesh,
-        EigRowVec<Index> faces = EigRowVec<Index>::Zero(1, 0)
+        const AssemblerDomain& domain
         ):
             obs_cloud_(obs_cloud),
-            mesh_(mesh),
-            faces_(faces)
-    {
-        if (faces_.cols() == 0)
-            faces_ = EigRowVec<Index>::LinSpaced(mesh_.num_faces(), 0, mesh_.num_faces() - 1);
-        return;
-    };
+            domain_(domain) {};
 
 
     /**
@@ -95,8 +88,7 @@ public:
 protected:
 
     const PointCloud<3>& obs_cloud_;
-    const TriangleMesh<3>& mesh_;
-    EigRowVec<Index> faces_;
+    const AssemblerDomain& domain_;
 
 };
 

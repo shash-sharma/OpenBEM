@@ -20,6 +20,7 @@
 
 #include "types.hpp"
 
+#include "rwg/assemblers/assembler_domain.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/excitations/plane_wave.hpp"
 #include "rwg/excitations/inf_gap.hpp"
@@ -85,7 +86,8 @@ void test_unit_cube_plane_wave(Complex k)
 
     EigenMatrix<Complex> rhs;
 
-    ExcitationAssembler pw_mat (mesh);
+    const AssemblerDomain domain (mesh);
+    ExcitationAssembler pw_mat (domain);
     pw_mat.assemble(rhs, pw, k);
     // rhs.print();
 
@@ -147,7 +149,8 @@ void test_unit_cube_inf_gap()
 
     EigenMatrix<Complex> rhs;
 
-    ExcitationAssembler pw_mat (mesh);
+    const AssemblerDomain domain (mesh);
+    ExcitationAssembler pw_mat (domain);
     pw_mat.assemble(rhs, inf_gap, 0);
 
     // rhs.print();

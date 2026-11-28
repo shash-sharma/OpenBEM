@@ -109,7 +109,7 @@ void test_cfie_pec()
 
     RwgPlaneWave pwe (dir, pol_e, pos, amp);
     NxRwgPlaneWave pwh (dir, pol_h, pos, amp / std::sqrt(mu / eps));
-    ExcitationAssembler pw_assembler (mesh);
+    ExcitationAssembler pw_assembler (domain);
 
     EigenMatrix<Complex> Einc;
     pw_assembler.assemble(Einc, pwe, k);
@@ -139,7 +139,7 @@ void test_cfie_pec()
 
 
     VectorHypersingularProj op_T_proj;
-    ProjectorAssembler<3> T_proj_assembler (cloud, mesh);
+    ProjectorAssembler<3> T_proj_assembler (cloud, domain);
 
     EigenMatrix<Complex> T_proj;
     T_proj_assembler.assemble(T_proj, op_T_proj, k);

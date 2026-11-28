@@ -210,7 +210,7 @@ public:
         ExcitationBase& exc
         )
     {
-        ExcitationAssembler exc_assembler (base::obs_mesh_, base::domain_.obs_faces());
+        ExcitationAssembler exc_assembler (base::domain_);
 
         Complex k = material.k(f);
         MatrixType inc (base::obs_mesh_.num_edges(), exc.num_excitations());
@@ -236,7 +236,7 @@ public:
         Complex k = material.k(f);
         Complex mu = material.mu();
 
-        ProjectorAssembler<3> edge_proj_assembler (points, base::src_mesh_);
+        ProjectorAssembler<3> edge_proj_assembler (points, base::domain_);
 
         MatrixType La;
         edge_proj_assembler.assemble(La, proj_La_, k);
@@ -262,7 +262,7 @@ public:
         Complex k = material.k(f);
         Complex eps_eff = material.eps_eff(f);
 
-        ProjectorAssembler<3> face_proj_assembler (points, base::src_mesh_);
+        ProjectorAssembler<3> face_proj_assembler (points, base::domain_);
 
         MatrixType Lp;
         face_proj_assembler.assemble(Lp, proj_Lp_, k);
@@ -287,7 +287,7 @@ public:
     {
         Complex k = material.k(f);
 
-        ProjectorAssembler<3> proj_assembler (points, base::src_mesh_);
+        ProjectorAssembler<3> proj_assembler (points, base::domain_);
 
         MatrixType K;
         proj_assembler.assemble(K, proj_K_, k);

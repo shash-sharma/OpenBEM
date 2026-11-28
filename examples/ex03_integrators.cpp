@@ -47,7 +47,8 @@
 
 #include "rwg/projectors/single_layer.hpp"
 
-#include "rwg/assemblers/operator_assembler.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
+#include "rwg/assemblers/face_pair_assembler.hpp"
 #include "rwg/assemblers/excitation_assembler.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
@@ -202,7 +203,8 @@ int main(int argc, char** argv)
 
     // Assemble the operator matrices as in Example 2.
 
-    bem::rwg::OperatorAssembler assembler (structure.mesh());
+    const bem::AssemblerDomain domain (structure.mesh());
+    bem::rwg::FacePairAssembler assembler (domain);
 
     MatrixType L, K, I;
     assembler.assemble(L, L_operator, k);
@@ -230,7 +232,7 @@ int main(int argc, char** argv)
     bem::rwg::RwgPlaneWave pw_e (dir, pol_e, pos, amp_e);
     bem::rwg::NxRwgPlaneWave pw_h (dir, pol_h, pos, amp_h);
 
-    bem::rwg::ExcitationAssembler exc_assembler (structure.mesh());
+    bem::rwg::ExcitationAssembler exc_assembler (domain);
 
     MatrixType inc_e;
     exc_assembler.assemble(inc_e, pw_e, k);
@@ -273,7 +275,7 @@ int main(int argc, char** argv)
 
     // Assemble the E-field projector matrix, with the appropriate scaling, as in Example 2.
 
-    bem::rwg::ProjectorAssembler<3> proj_assembler (projection_points, structure.mesh());
+    bem::rwg::ProjectorAssembler<3> proj_assembler (projection_points, domain);
 
     MatrixType Lproj;
     proj_assembler.assemble(Lproj, L_projector, k);

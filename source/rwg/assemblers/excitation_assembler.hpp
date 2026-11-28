@@ -21,6 +21,7 @@
 #include "types.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
 #include "rwg/assemblers/base.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem
@@ -52,21 +53,10 @@ class ExcitationAssembler: public ExcitationAssemblerBase
 public:
 
     /**
-    * @brief Constructs an `ExcitationAssembler` for a given mesh on given test faces.
-    * @param[in] mesh - Triangle mesh for which the excitation matrix is to be assembled.
-    * @param[in] faces - Triangle index pairs on which to test the incident field.
+    * @brief Constructs an `ExcitationAssembler` on the observation side of a given domain.
+    * @param[in] domain - Assembler domain whose observation faces are tested with the incident field.
     */
-    ExcitationAssembler(
-        const TriangleMesh<3>& mesh,
-        EigRowVec<Index> faces = EigRowVec<Index>::Zero(1, 0)
-        ):
-        mesh_(mesh),
-        faces_(faces)
-    {
-        if (faces_.cols() == 0)
-            faces_ = EigRowVec<Index>::LinSpaced(mesh_.num_faces(), 0, mesh_.num_faces() - 1);
-        return;
-    };
+    ExcitationAssembler(const AssemblerDomain& domain): domain_(domain) {};
 
 
     /**
@@ -85,8 +75,7 @@ public:
 
 protected:
 
-    const TriangleMesh<3>& mesh_;
-    EigRowVec<Index> faces_;
+    const AssemblerDomain& domain_;
 
 };
 

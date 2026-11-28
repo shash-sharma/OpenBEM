@@ -18,9 +18,11 @@
 #include "rwg/assemblers/face_pair_assembler.hpp"
 
 #include "types.hpp"
+#include "geometry/mesh/triangle_mesh.hpp"
 #include "matrix/base.hpp"
 #include "rwg/function_space.hpp"
 #include "rwg/assemblers/base.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 
 
 namespace bem::rwg

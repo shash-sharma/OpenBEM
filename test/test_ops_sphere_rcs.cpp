@@ -91,7 +91,7 @@ void test_efie_pec()
     amp << 1;
 
     RwgPlaneWave pw (dir, pol, pos, amp);
-    ExcitationAssembler pw_assembler (mesh);
+    ExcitationAssembler pw_assembler (domain);
 
     EigenMatrix<Complex> Einc;
     pw_assembler.assemble(Einc, pw, k);
@@ -115,7 +115,7 @@ void test_efie_pec()
 
 
     VectorHypersingularProj op_T_proj;
-    ProjectorAssembler<3> T_proj_assembler (cloud, mesh);
+    ProjectorAssembler<3> T_proj_assembler (cloud, domain);
 
     EigenMatrix<Complex> T_proj;
     T_proj_assembler.assemble(T_proj, op_T_proj, k);
@@ -204,7 +204,7 @@ void test_nmfie_pec()
     amp << 1 / std::sqrt(mu / eps);
 
     NxRwgPlaneWave pw (dir, pol, pos, amp);
-    ExcitationAssembler pw_assembler (mesh);
+    ExcitationAssembler pw_assembler (domain);
 
     EigenMatrix<Complex> Hinc;
     pw_assembler.assemble(Hinc, pw, k);
@@ -227,7 +227,7 @@ void test_nmfie_pec()
     cloud.set_polar_data(start, stop, center, num_pts);
 
     VectorHypersingularProj op_T_proj;
-    ProjectorAssembler<3> T_proj_assembler (cloud, mesh);
+    ProjectorAssembler<3> T_proj_assembler (cloud, domain);
 
     EigenMatrix<Complex> T_proj;
     T_proj_assembler.assemble(T_proj, op_T_proj, k);

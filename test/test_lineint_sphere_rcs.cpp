@@ -82,7 +82,7 @@ void test_cfie_pec_lineint()
     RwgPlaneWave pw_e (dir, pol_e, pos, amp_e);
     NxRwgPlaneWave pw_h (dir, pol_h, pos, amp_h);
 
-    ExcitationAssembler pw_assembler (mesh);
+    ExcitationAssembler pw_assembler (domain);
 
     EigenMatrix<Complex> Einc;
     pw_assembler.assemble(Einc, pw_e, k);
@@ -113,7 +113,7 @@ void test_cfie_pec_lineint()
     cloud.set_polar_data(start, stop, center, num_pts);
 
     VectorHypersingularProj op_T_proj;
-    ProjectorAssembler<3> T_proj_assembler (cloud, mesh);
+    ProjectorAssembler<3> T_proj_assembler (cloud, domain);
 
     EigenMatrix<Complex> T_proj;
     T_proj_assembler.assemble(T_proj, op_T_proj, k);

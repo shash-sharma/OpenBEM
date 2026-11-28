@@ -26,6 +26,7 @@
 #include "rwg/integrators/src/quadrature.hpp"
 
 #include "matrix/eigen_matrix.hpp"
+#include "rwg/assemblers/assembler_domain.hpp"
 #include "rwg/assemblers/projector_assembler.hpp"
 
 #include "rwg/projectors/base.hpp"
@@ -103,19 +104,20 @@ void test_unit_cube_rwg_g(Complex k)
 
     EigenMatrix<Complex> mat;
 
-    ProjectorAssembler<3> proj_1_mat (cloud, mesh);
+    const AssemblerDomain domain (mesh);
+    ProjectorAssembler<3> proj_1_mat (cloud, domain);
     proj_1_mat.assemble(mat, proj_1, k);
 
-    ProjectorAssembler<3> proj_2_mat (cloud, mesh);
+    ProjectorAssembler<3> proj_2_mat (cloud, domain);
     proj_2_mat.assemble(mat, proj_2, k);
 
-    ProjectorAssembler<3> proj_3_mat (cloud, mesh);
+    ProjectorAssembler<3> proj_3_mat (cloud, domain);
     proj_3_mat.assemble(mat, proj_3, k);
 
-    ProjectorAssembler<3> proj_4_mat (cloud, mesh);
+    ProjectorAssembler<3> proj_4_mat (cloud, domain);
     proj_4_mat.assemble(mat, proj_4, k);
 
-    ProjectorAssembler<1> proj_5_mat (cloud, mesh);
+    ProjectorAssembler<1> proj_5_mat (cloud, domain);
     proj_5_mat.assemble(mat, proj_5, k);
 
 
