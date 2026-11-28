@@ -23,6 +23,7 @@
 #include <stdexcept>
 
 #include "types.hpp"
+#include "geometry/primitives/triangle.hpp"
 #include "matrix/base.hpp"
 #include "rwg/operators/base.hpp"
 #include "rwg/excitations/base.hpp"
@@ -91,6 +92,52 @@ public:
     * @brief Virtual destructor.
     */
     virtual ~OperatorAssemblerBase() = default;
+
+
+protected:
+
+    /**
+    * @brief Computes several operators' integrals associated with a given triangle pair.
+    * @param[in] ops - Operators to compute.
+    * @param[in] k - Complex wavenumber.
+    * @param[in] obs_tri - Observation triangle.
+    * @param[in] src_tri - Source triangle.
+    * @param[in] obs_integrator - Integration object for the observation triangle.
+    * @return Operator values, one matrix per entry of `ops`.
+    */
+    static std::vector<EigMat<Complex>> compute_face_pair(
+        const std::vector<std::shared_ptr<OperatorBase>>& ops,
+        const Complex k,
+        const Triangle<3>& obs_tri,
+        const Triangle<3>& src_tri,
+        ObsIntegratorBase& obs_integrator
+        )
+    {
+        ObsTerms terms {false, false, false, false};
+        for (const auto& op : ops)
+        {
+            const ObsTerms op_terms = op->obs_terms();
+            terms.g = terms.g || op_terms.g;
+            terms.rs_g = terms.rs_g || op_terms.rs_g;
+            terms.grad_g = terms.grad_g || op_terms.grad_g;
+            terms.rot_grad_g = terms.rot_grad_g || op_terms.rot_grad_g;
+        }
+
+        Triangle<3> obs_tri_local;
+        Triangle<2> src_tri_local;
+        OperatorBase::transform_coordinates(obs_tri_local, src_tri_local, obs_tri, src_tri);
+
+        const ObsResult obs_result = obs_integrator.integrate(
+            k, obs_tri_local, src_tri_local, terms.g, terms.rs_g, terms.grad_g, terms.rot_grad_g
+            );
+
+        std::vector<EigMat<Complex>> values;
+        values.reserve(ops.size());
+        for (const auto& op : ops)
+            values.push_back(op->assemble(k, obs_tri_local, src_tri_local.to_3d(), obs_result));
+
+        return values;
+    };
 
 };
 

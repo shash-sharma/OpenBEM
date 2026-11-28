@@ -17,6 +17,11 @@
 
 #include "rwg/assemblers/face_pair_assembler.hpp"
 
+#include <vector>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
 #include "types.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
 #include "matrix/base.hpp"
@@ -91,22 +96,14 @@ void FacePairAssembler::assemble(
         Triangle<3> obs_tri = domain_.obs_mesh().face_primitive(face_pair[0]);
         Triangle<3> src_tri = domain_.src_mesh().face_primitive(face_pair[1]);
 
-        Triangle<3> obs_tri_local;
-        Triangle<2> src_tri_local;
-        OperatorBase::transform_coordinates(obs_tri_local, src_tri_local, obs_tri, src_tri);
-
-        const ObsResult obs_result = obs_integrator.integrate(
-            k, obs_tri_local, src_tri_local, true, true, true, true
+        const std::vector<EigMat<Complex>> values = compute_face_pair(
+            ops, k, obs_tri, src_tri, obs_integrator
             );
 
         for (Index jj = 0; jj < (Index) ops.size(); ++jj)
         {
-            EigMat<Complex> values = ops[jj]->assemble(
-                k, obs_tri_local, src_tri_local.to_3d(), obs_result
-                );
-
 #pragma omp critical
-            fill_matrix(*mats[jj], *ops[jj], face_pair, values);
+            fill_matrix(*mats[jj], *ops[jj], face_pair, values[jj]);
         }
     }
 
