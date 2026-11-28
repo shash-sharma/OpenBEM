@@ -266,14 +266,14 @@ void MeshTransfer::read_gmsh_v2(
     for (const auto& [key, value]: surface_faces)
     {
         TriangleMeshView<3> view (structure.mesh(), value, "surface_id_" + std::to_string(key));
-        Component<3> metacomp (view, PerfectDielectricMaterial(1, 1), "surface_id_" + std::to_string(key), true);
+        Component<3> metacomp (view, PerfectDielectricMaterial(1, 1), "surface_id_" + std::to_string(key));
         structure.add_metacomponent(metacomp);
     }
     for (const auto& [key, value]: physical_faces)
     {
         const std::string& name = component_names[component_index[key]];
         TriangleMeshView<3> view (structure.mesh(), value, name);
-        Component<3> comp (view, PerfectDielectricMaterial(1, 1), name, true);
+        Component<3> comp (view, PerfectDielectricMaterial(1, 1), name);
         structure.add_component(comp);
     }
 

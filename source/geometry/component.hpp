@@ -58,25 +58,17 @@ public:
     * @param[in] mesh_view - The mesh view associated with the component.
     * @param[in] material - Material associated with the component (optional).
     * @param[in] name - Name of the component (optional).
-    * @param[in] cache_mesh - Whether to cache the mesh data for faster access (optional).
     */
     template <typename MaterialType = PerfectDielectricMaterial>
     Component(
         const TriangleMeshView<dim>& mesh_view,
         const MaterialType& material = PerfectDielectricMaterial(1, 1),
-        const std::string name = "component",
-        const bool cache_mesh = false
+        const std::string name = "component"
         ):
             mesh_view_(mesh_view),
             closed_(is_closed(mesh_view)),
             material_(std::make_shared<MaterialType> (material)),
-            name_(name),
-            cache_mesh_(cache_mesh)
-        {
-            if (cache_mesh_)
-                mesh_ = mesh_view_.mesh();
-            return;
-        };
+            name_(name) {};
 
 
     /**
@@ -84,23 +76,15 @@ public:
     * component.
     * @param[in] mesh_view - The mesh view associated with the component.
     * @param[in] other - Component whose material and name are used.
-    * @param[in] cache_mesh - Whether to cache the mesh data for faster access (optional).
     */
     Component(
         const TriangleMeshView<dim>& mesh_view,
-        const Component<dim>& other,
-        const bool cache_mesh = false
+        const Component<dim>& other
         ):
             mesh_view_(mesh_view),
             closed_(is_closed(mesh_view)),
             material_(other.material_),
-            name_(other.name_),
-            cache_mesh_(cache_mesh)
-        {
-            if (cache_mesh_)
-                mesh_ = mesh_view_.mesh();
-            return;
-        };
+            name_(other.name_) {};
 
 
     /**
@@ -143,32 +127,10 @@ public:
 
 
     /**
-    * @brief Returns the mesh associated with the component.
+    * @brief Creates and returns a new, self-contained mesh of the component's faces.
     * @return Mesh associated with the component.
     */
-    TriangleMesh<dim> mesh() const
-    {
-        if (cache_mesh_)
-            return mesh_;
-        else
-            return mesh_view_.mesh();
-    };
-
-
-    /**
-    * @brief Returns a reference to a cached mesh for the component; generates and caches
-    * the mesh if not already cached.
-    * @return Reference to the cached mesh.
-    */
-    const TriangleMesh<dim>& cached_mesh() const
-    {
-        if (cache_mesh_)
-            return mesh_;
-        else
-            mesh_ = mesh_view_.mesh();
-        cache_mesh_ = true;
-        return mesh_;
-    };
+    TriangleMesh<dim> mesh() const { return mesh_view_.mesh(); };
 
 
     /**
@@ -218,8 +180,6 @@ private:
         PerfectDielectricMaterial(1, 1)
         );
     std::string name_ = "component";
-    mutable TriangleMesh<dim> mesh_;
-    mutable bool cache_mesh_ = false;
 };
 
 /**
