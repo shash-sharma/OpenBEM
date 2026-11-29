@@ -18,9 +18,13 @@
 #ifndef BEM_RWG_FUNCSP_H
 #define BEM_RWG_FUNCSP_H
 
+#include <cmath>
 #include <functional>
 
+#include <external/Eigen/Geometry>
+
 #include "types.hpp"
+#include "constants.hpp"
 #include "geometry/primitives/triangle.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
 #include "quadrature/triangle/base.hpp"
@@ -104,15 +108,40 @@ public:
     * @param[in] points - Points on which to sample the field.
     * @return Field sampled at `points`.
     * @details
-    * A point contained in more than one face (e.g. a mesh vertex) is averaged across all
-    * faces containing it, rather than summed, so that reconstructing at face centroids
-    * (where each point belongs to exactly one face) and at vertices are both meaningful.
+    * A point shared by several faces gets the angle-weighted average of their fields.
     */
     static EigMatNX<Complex, dim> reconstruct_field(
         const TriangleMesh<3>& mesh,
         const MatrixBase<Complex>& coeffs,
         ConstEigRef<EigMatNX<Float, 3>> points
         ) { return Derived::reconstruct_field(mesh, coeffs, points); };
+
+
+protected:
+
+    /**
+    * @brief Returns the interior angle of a triangle at a given point if the point is one of its
+    * vertices, or 1 otherwise.
+    * @param[in] tri - Triangle.
+    * @param[in] point - Point on `tri`.
+    * @return Interior angle at `point`, or 1.
+    */
+    static Float vertex_weight(const Triangle<3>& tri, ConstEigRef<EigColVecN<Float, 3>> point)
+    {
+        const Float tol = TRIANGLE_DEFAULT_TOL * tri.shortest_edge_length();
+
+        for (uint8_t vertex = 0; vertex < 3; ++vertex)
+        {
+            if ((tri.v(vertex) - point).norm() < tol)
+            {
+                const EigColVecN<Float, 3> side_1 = tri.v((vertex + 1) % 3) - tri.v(vertex);
+                const EigColVecN<Float, 3> side_2 = tri.v((vertex + 2) % 3) - tri.v(vertex);
+                return std::atan2(side_1.cross(side_2).norm(), side_1.dot(side_2));
+            }
+        }
+
+        return one;
+    };
 
 };
 
@@ -183,9 +212,7 @@ public:
     * @param[in] points - Points on which to sample the field.
     * @return Field sampled at `points`.
     * @details
-    * A point contained in more than one face (e.g. a mesh vertex) is averaged across all
-    * faces containing it, rather than summed, so that reconstructing at face centroids
-    * (where each point belongs to exactly one face) and at vertices are both meaningful.
+    * A point shared by several faces gets the angle-weighted average of their fields.
     */
     static EigMatNX<Complex, 3> reconstruct_field(
         const TriangleMesh<3>& mesh,
@@ -263,9 +290,7 @@ public:
     * @param[in] points - Points on which to sample the field.
     * @return Field sampled at `points`.
     * @details
-    * A point contained in more than one face (e.g. a mesh vertex) is averaged across all
-    * faces containing it, rather than summed, so that reconstructing at face centroids
-    * (where each point belongs to exactly one face) and at vertices are both meaningful.
+    * A point shared by several faces gets the angle-weighted average of their fields.
     */
     static EigMatNX<Complex, 3> reconstruct_field(
         const TriangleMesh<3>& mesh,
@@ -341,9 +366,7 @@ public:
     * @param[in] points - Points on which to sample the field.
     * @return Field sampled at `points`.
     * @details
-    * A point contained in more than one face (e.g. a mesh vertex) is averaged across all
-    * faces containing it, rather than summed, so that reconstructing at face centroids
-    * (where each point belongs to exactly one face) and at vertices are both meaningful.
+    * A point shared by several faces gets the angle-weighted average of their fields.
     */
     static EigMatNX<Complex, 1> reconstruct_field(
         const TriangleMesh<3>& mesh,

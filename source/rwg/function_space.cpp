@@ -17,12 +17,15 @@
 
 #include "rwg/function_space.hpp"
 
+#include <cmath>
+#include <vector>
 #include <functional>
 #include <stdexcept>
 
 #include <external/Eigen/Dense>
 
 #include "types.hpp"
+#include "constants.hpp"
 #include "matrix/base.hpp"
 
 #include "geometry/primitives/triangle.hpp"
@@ -78,7 +81,9 @@ EigMatNX<Complex, 3> Rwg::reconstruct_field(
 
     for (Index point = 0; point < points.cols(); ++point)
     {
-        Index count = 0;
+        std::vector<Index> tags;
+        std::vector<EigColVecN<Complex, 3>> sums;
+        std::vector<Float> weights;
 
         for (Index face = 0; face < mesh.num_faces(); ++face)
         {
@@ -87,17 +92,33 @@ EigMatNX<Complex, 3> Rwg::reconstruct_field(
             if (!tri.point_in_triangle(points.col(point)))
                 continue;
 
+            EigColVecN<Complex, 3> face_field = EigColVecN<Complex, 3>::Zero();
             for (uint8_t edge = 0; edge < 3; ++edge)
             {
                 Index idx = mesh.face_edges()(edge, face);
-                field.col(point) += value(tri, points.col(point), edge) * coeffs.value(idx, 0);
+                face_field += value(tri, points.col(point), edge) * coeffs.value(idx, 0);
             }
 
-            ++count;
+            const Index tag = mesh.face_tags()[face];
+            Index slot = (Index) tags.size();
+            for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+                if (tags[ii] == tag)
+                    slot = ii;
+
+            if (slot == (Index) tags.size())
+            {
+                tags.push_back(tag);
+                sums.push_back(EigColVecN<Complex, 3>::Zero());
+                weights.push_back(0);
+            }
+
+            const Float weight = vertex_weight(tri, points.col(point));
+            sums[slot] += weight * face_field;
+            weights[slot] += weight;
         }
 
-        if (count > 0)
-            field.col(point) /= (Float)count;
+        for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+            field.col(point) += sums[ii] / weights[ii];
     }
 
     return field;
@@ -152,7 +173,9 @@ EigMatNX<Complex, 3> NxRwg::reconstruct_field(
 
     for (Index point = 0; point < points.cols(); ++point)
     {
-        Index count = 0;
+        std::vector<Index> tags;
+        std::vector<EigColVecN<Complex, 3>> sums;
+        std::vector<Float> weights;
 
         for (Index face = 0; face < mesh.num_faces(); ++face)
         {
@@ -161,17 +184,33 @@ EigMatNX<Complex, 3> NxRwg::reconstruct_field(
             if (!tri.point_in_triangle(points.col(point)))
                 continue;
 
+            EigColVecN<Complex, 3> face_field = EigColVecN<Complex, 3>::Zero();
             for (uint8_t edge = 0; edge < 3; ++edge)
             {
                 Index idx = mesh.face_edges()(edge, face);
-                field.col(point) += value(tri, points.col(point), edge) * coeffs.value(idx, 0);
+                face_field += value(tri, points.col(point), edge) * coeffs.value(idx, 0);
             }
 
-            ++count;
+            const Index tag = mesh.face_tags()[face];
+            Index slot = (Index) tags.size();
+            for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+                if (tags[ii] == tag)
+                    slot = ii;
+
+            if (slot == (Index) tags.size())
+            {
+                tags.push_back(tag);
+                sums.push_back(EigColVecN<Complex, 3>::Zero());
+                weights.push_back(0);
+            }
+
+            const Float weight = vertex_weight(tri, points.col(point));
+            sums[slot] += weight * face_field;
+            weights[slot] += weight;
         }
 
-        if (count > 0)
-            field.col(point) /= (Float)count;
+        for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+            field.col(point) += sums[ii] / weights[ii];
     }
 
     return field;
@@ -208,8 +247,9 @@ EigRowVec<Complex> Pulse::reconstruct_field(
 
     for (Index point = 0; point < points.cols(); ++point)
     {
-        Complex sum = 0;
-        Index count = 0;
+        std::vector<Index> tags;
+        std::vector<Complex> sums;
+        std::vector<Float> weights;
 
         for (Index face = 0; face < mesh.num_faces(); ++face)
         {
@@ -218,12 +258,28 @@ EigRowVec<Complex> Pulse::reconstruct_field(
             if (!tri.point_in_triangle(points.col(point)))
                 continue;
 
-            sum += Pulse::value(tri, points.col(point))[0] * coeffs.value(face, 0);
-            ++count;
+            const Complex face_field = Pulse::value(tri, points.col(point))[0] * coeffs.value(face, 0);
+
+            const Index tag = mesh.face_tags()[face];
+            Index slot = (Index) tags.size();
+            for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+                if (tags[ii] == tag)
+                    slot = ii;
+
+            if (slot == (Index) tags.size())
+            {
+                tags.push_back(tag);
+                sums.push_back(0);
+                weights.push_back(0);
+            }
+
+            const Float weight = vertex_weight(tri, points.col(point));
+            sums[slot] += weight * face_field;
+            weights[slot] += weight;
         }
 
-        if (count > 0)
-            field[point] = sum / (Float)count;
+        for (Index ii = 0; ii < (Index) tags.size(); ++ii)
+            field[point] += sums[ii] / weights[ii];
     }
 
     return field;
