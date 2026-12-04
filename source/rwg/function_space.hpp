@@ -102,6 +102,21 @@ public:
 
 
     /**
+    * @brief Reconstructs a field expressed with the function space at given points of every face.
+    * @param[in] mesh - Triangle mesh on which the field is defined.
+    * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
+    * @param[in] barycentric_coords - Barycentric point coordinates with respect to each face's
+    * vertices, one column per point.
+    * @return Reconstructed field, with columns ordered by points and then faces.
+    */
+    static EigMatNX<Complex, dim> reconstruct_field(
+        const TriangleMesh<3>& mesh,
+        const MatrixBase<Complex>& coeffs,
+        ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+        ) { return Derived::reconstruct_field(mesh, coeffs, barycentric_coords); };
+
+
+    /**
     * @brief Reconstructs a field expressed with the function space on a given triangle mesh.
     * @param[in] mesh - Triangle mesh on which the field is defined.
     * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
@@ -109,12 +124,13 @@ public:
     * @return Field sampled at `points`.
     * @details
     * A point shared by several faces gets the angle-weighted average of their fields.
+    * @deprecated Use `reconstruct_field` with barycentric coordinates.
     */
-    static EigMatNX<Complex, dim> reconstruct_field(
+    static EigMatNX<Complex, dim> reconstruct_field_legacy(
         const TriangleMesh<3>& mesh,
         const MatrixBase<Complex>& coeffs,
         ConstEigRef<EigMatNX<Float, 3>> points
-        ) { return Derived::reconstruct_field(mesh, coeffs, points); };
+        ) { return Derived::reconstruct_field_legacy(mesh, coeffs, points); };
 
 
 protected:
@@ -206,6 +222,21 @@ public:
 
 
     /**
+    * @brief Reconstructs a field expressed with the function space at given points of every face.
+    * @param[in] mesh - Triangle mesh on which the field is defined.
+    * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
+    * @param[in] barycentric_coords - Barycentric point coordinates with respect to each face's
+    * vertices, one column per point.
+    * @return Reconstructed field, with columns ordered by points and then faces.
+    */
+    static EigMatNX<Complex, 3> reconstruct_field(
+        const TriangleMesh<3>& mesh,
+        const MatrixBase<Complex>& coeffs,
+        ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+        );
+
+
+    /**
     * @brief Reconstructs a field expressed with the function space on a given triangle mesh.
     * @param[in] mesh - Triangle mesh on which the field is defined.
     * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
@@ -213,8 +244,9 @@ public:
     * @return Field sampled at `points`.
     * @details
     * A point shared by several faces gets the angle-weighted average of their fields.
+    * @deprecated Use `reconstruct_field` with barycentric coordinates.
     */
-    static EigMatNX<Complex, 3> reconstruct_field(
+    static EigMatNX<Complex, 3> reconstruct_field_legacy(
         const TriangleMesh<3>& mesh,
         const MatrixBase<Complex>& coeffs,
         ConstEigRef<EigMatNX<Float, 3>> points
@@ -284,6 +316,21 @@ public:
 
 
     /**
+    * @brief Reconstructs a field expressed with the function space at given points of every face.
+    * @param[in] mesh - Triangle mesh on which the field is defined.
+    * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
+    * @param[in] barycentric_coords - Barycentric point coordinates with respect to each face's
+    * vertices, one column per point.
+    * @return Reconstructed field, with columns ordered by points and then faces.
+    */
+    static EigMatNX<Complex, 3> reconstruct_field(
+        const TriangleMesh<3>& mesh,
+        const MatrixBase<Complex>& coeffs,
+        ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+        );
+
+
+    /**
     * @brief Reconstructs a field expressed with the function space on a given triangle mesh.
     * @param[in] mesh - Triangle mesh on which the field is defined.
     * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
@@ -291,8 +338,9 @@ public:
     * @return Field sampled at `points`.
     * @details
     * A point shared by several faces gets the angle-weighted average of their fields.
+    * @deprecated Use `reconstruct_field` with barycentric coordinates.
     */
-    static EigMatNX<Complex, 3> reconstruct_field(
+    static EigMatNX<Complex, 3> reconstruct_field_legacy(
         const TriangleMesh<3>& mesh,
         const MatrixBase<Complex>& coeffs,
         ConstEigRef<EigMatNX<Float, 3>> points
@@ -360,6 +408,21 @@ public:
 
 
     /**
+    * @brief Reconstructs a field expressed with the function space at given points of every face.
+    * @param[in] mesh - Triangle mesh on which the field is defined.
+    * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
+    * @param[in] barycentric_coords - Barycentric point coordinates with respect to each face's
+    * vertices, one column per point.
+    * @return Reconstructed field, with columns ordered by points and then faces.
+    */
+    static EigMatNX<Complex, 1> reconstruct_field(
+        const TriangleMesh<3>& mesh,
+        const MatrixBase<Complex>& coeffs,
+        ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+        );
+
+
+    /**
     * @brief Reconstructs a field expressed with the function space on a given triangle mesh.
     * @param[in] mesh - Triangle mesh on which the field is defined.
     * @param[in] coeffs - Vector of function space coefficients for each degree of freedom.
@@ -367,8 +430,9 @@ public:
     * @return Field sampled at `points`.
     * @details
     * A point shared by several faces gets the angle-weighted average of their fields.
+    * @deprecated Use `reconstruct_field` with barycentric coordinates.
     */
-    static EigMatNX<Complex, 1> reconstruct_field(
+    static EigMatNX<Complex, 1> reconstruct_field_legacy(
         const TriangleMesh<3>& mesh,
         const MatrixBase<Complex>& coeffs,
         ConstEigRef<EigMatNX<Float, 3>> points

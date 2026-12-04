@@ -21,14 +21,12 @@
 #include <string>
 
 #include "types.hpp"
+#include "geometry/structure.hpp"
+#include "geometry/mesh/triangle_mesh.hpp"
 
 
 namespace bem
 {
-
-// Forward declarations
-template <uint8_t dim> class Structure;
-template <uint8_t dim> class TriangleMesh;
 
 /**
 * \ingroup mesh
@@ -85,13 +83,12 @@ public:
      * @param[in] msh_filename - Path to the output GMSH v2 mesh file.
      * @param[in] field - Scalar field to superimpose on the mesh.
      * @param[in] field_name - Name for the field (optional).
-     * @param[in] field_plot_type - Either "nodes" (one value per mesh vertex, written as `$NodeData`,
-     * which GMSH interpolates across each face for a continuous-looking plot) or "elements" (one
-     * value per mesh face, written as `$ElementData`, discontinuous across face boundaries)
-     * (optional).
+     * @param[in] field_plot_type - Either "nodes" (three values per mesh face, one at each of its
+     * vertices, written as `$ElementNodeData`) or "elements" (one value per mesh face, written as
+     * `$ElementData`) (optional).
      * @details
-     * `field` must have one entry per mesh vertex if `field_plot_type` is "nodes", or one entry per
-     * mesh face if "elements".
+     * `field` must have three entries per mesh face, ordered by vertices and then faces, if
+     * `field_plot_type` is "nodes", or one entry per mesh face if "elements".
      */
     static void write_gmsh_v2_scalar_field(
         const Structure<3>& structure,
@@ -108,13 +105,12 @@ public:
      * @param[in] msh_filename - Path to the output GMSH v2 mesh file.
      * @param[in] field - Vector field to superimpose on the mesh.
      * @param[in] field_name - Name for the field (optional).
-     * @param[in] field_plot_type - Either "nodes" (one value per mesh vertex, written as `$NodeData`,
-     * which GMSH interpolates across each face for a continuous-looking plot) or "elements" (one
-     * value per mesh face, written as `$ElementData`, discontinuous across face boundaries)
-     * (optional).
+     * @param[in] field_plot_type - Either "nodes" (three values per mesh face, one at each of its
+     * vertices, written as `$ElementNodeData`) or "elements" (one value per mesh face, written as
+     * `$ElementData`) (optional).
      * @details
-     * `field` must have one column per mesh vertex if `field_plot_type` is "nodes", or one column per
-     * mesh face if "elements".
+     * `field` must have three columns per mesh face, ordered by vertices and then faces, if
+     * `field_plot_type` is "nodes", or one column per mesh face if "elements".
      */
     static void write_gmsh_v2_vector_field(
         const Structure<3>& structure,
@@ -122,6 +118,21 @@ public:
         ConstEigRef<EigMatNX<Float, 3>> field,
         std::string field_name = "vector_field",
         const std::string field_plot_type = "nodes"
+        );
+
+
+private:
+
+    /**
+     * @brief Averages per-face vertex values over the faces that share each vertex on the same Gmsh
+     * surface of the same component.
+     * @param[in] structure - Structure whose mesh faces the values belong to.
+     * @param[in] field - Values with three columns per face, ordered by vertices and then faces.
+     * @return Angle-weighted averages, in the same layout as `field`.
+     */
+    static EigMat<Float> average_at_vertices(
+        const Structure<3>& structure,
+        ConstEigRef<EigMat<Float>> field
         );
 
 };

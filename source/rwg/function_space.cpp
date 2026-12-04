@@ -70,11 +70,42 @@ EigColVecN<Complex, 3> Rwg::test_field(
 EigMatNX<Complex, 3> Rwg::reconstruct_field(
     const TriangleMesh<3>& mesh,
     const MatrixBase<Complex>& coeffs,
+    ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+    )
+{
+
+    if (coeffs.num_cols() > 1)
+        throw std::runtime_error("Rwg::reconstruct_field(): `coeffs` should be a column vector."
+            );
+
+    const Index num_points = barycentric_coords.cols();
+    EigMatNX<Complex, 3> field = EigMatNX<Complex, 3>::Zero(3, num_points * mesh.num_faces());
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        const Triangle<3> tri = mesh.face_primitive(face);
+        const EigMatNX<Float, 3> points =
+            mesh.vertices()(Eigen::placeholders::all, mesh.faces().col(face)) * barycentric_coords;
+
+        for (uint8_t edge = 0; edge < 3; ++edge)
+            field.middleCols(face * num_points, num_points) +=
+                value(tri, points, edge) * coeffs.value(mesh.face_edges()(edge, face), 0);
+    }
+
+    return field;
+
+};
+
+
+EigMatNX<Complex, 3> Rwg::reconstruct_field_legacy(
+    const TriangleMesh<3>& mesh,
+    const MatrixBase<Complex>& coeffs,
     ConstEigRef<EigMatNX<Float, 3>> points
     )
 {
+
     if (coeffs.num_cols() > 1)
-        throw std::runtime_error("Rwg::reconstruct_field(): `coeffs` should be a column vector."
+        throw std::runtime_error("Rwg::reconstruct_field_legacy(): `coeffs` should be a column vector."
             );
 
     EigMatNX<Complex, 3> field = EigMatNX<Complex, 3>::Zero(3, points.cols());
@@ -162,11 +193,42 @@ EigColVecN<Complex, 3> NxRwg::test_field(
 EigMatNX<Complex, 3> NxRwg::reconstruct_field(
     const TriangleMesh<3>& mesh,
     const MatrixBase<Complex>& coeffs,
+    ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
+    )
+{
+
+    if (coeffs.num_cols() > 1)
+        throw std::runtime_error("NxRwg::reconstruct_field(): `coeffs` should be a column vector."
+            );
+
+    const Index num_points = barycentric_coords.cols();
+    EigMatNX<Complex, 3> field = EigMatNX<Complex, 3>::Zero(3, num_points * mesh.num_faces());
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        const Triangle<3> tri = mesh.face_primitive(face);
+        const EigMatNX<Float, 3> points =
+            mesh.vertices()(Eigen::placeholders::all, mesh.faces().col(face)) * barycentric_coords;
+
+        for (uint8_t edge = 0; edge < 3; ++edge)
+            field.middleCols(face * num_points, num_points) +=
+                value(tri, points, edge) * coeffs.value(mesh.face_edges()(edge, face), 0);
+    }
+
+    return field;
+
+};
+
+
+EigMatNX<Complex, 3> NxRwg::reconstruct_field_legacy(
+    const TriangleMesh<3>& mesh,
+    const MatrixBase<Complex>& coeffs,
     ConstEigRef<EigMatNX<Float, 3>> points
     )
 {
+
     if (coeffs.num_cols() > 1)
-        throw std::runtime_error("NxRwg::reconstruct_field(): `coeffs` should be a column vector."
+        throw std::runtime_error("NxRwg::reconstruct_field_legacy(): `coeffs` should be a column vector."
             );
 
     EigMatNX<Complex, 3> field = EigMatNX<Complex, 3>::Zero(3, points.cols());
@@ -235,12 +297,40 @@ Complex Pulse::test_field(
 EigRowVec<Complex> Pulse::reconstruct_field(
     const TriangleMesh<3>& mesh,
     const MatrixBase<Complex>& coeffs,
-    ConstEigRef<EigMatNX<Float, 3>> points
+    ConstEigRef<EigMatNX<Float, 3>> barycentric_coords
     )
 {
 
     if (coeffs.num_cols() > 1)
         throw std::runtime_error("Pulse::reconstruct_field(): `coeffs` should be a column vector."
+            );
+
+    const Index num_points = barycentric_coords.cols();
+    EigRowVec<Complex> field = EigRowVec<Complex>::Zero(1, num_points * mesh.num_faces());
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        const Triangle<3> tri = mesh.face_primitive(face);
+        const EigMatNX<Float, 3> points =
+            mesh.vertices()(Eigen::placeholders::all, mesh.faces().col(face)) * barycentric_coords;
+
+        field.middleCols(face * num_points, num_points) = value(tri, points) * coeffs.value(face, 0);
+    }
+
+    return field;
+
+};
+
+
+EigRowVec<Complex> Pulse::reconstruct_field_legacy(
+    const TriangleMesh<3>& mesh,
+    const MatrixBase<Complex>& coeffs,
+    ConstEigRef<EigMatNX<Float, 3>> points
+    )
+{
+
+    if (coeffs.num_cols() > 1)
+        throw std::runtime_error("Pulse::reconstruct_field_legacy(): `coeffs` should be a column vector."
             );
 
     EigRowVec<Complex> field = EigRowVec<Complex>::Zero(1, points.cols());

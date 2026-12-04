@@ -333,7 +333,7 @@ int main(int argc, char** argv)
     bem::EigMatNX<bem::Float, 3> j_surf = bem::Rwg::reconstruct_field(
         structure.mesh(), // mesh with which the field is associated
         x, // RWG coefficients computed using the CFIE
-        structure.mesh().face_centroids() // points at which to compute field values
+        bem::EigMatNX<bem::Float, 3>::Constant(3, 1, bem::one / 3) // barycentric coordinates of each face's centroid
         ).array().real(); // Eigen syntax to keep only the real part of the computed currents
 
     bem::MeshTransfer::write_gmsh_v2_vector_field(

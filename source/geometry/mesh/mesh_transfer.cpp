@@ -27,12 +27,17 @@
 #include <string>
 #include <map>
 #include <utility>
+#include <array>
+#include <cmath>
 
 #include <external/Eigen/Dense>
 
 #include "types.hpp"
 #include "geometry/structure.hpp"
+#include "geometry/component.hpp"
+#include "geometry/primitives/triangle.hpp"
 #include "geometry/mesh/triangle_mesh.hpp"
+#include "geometry/mesh/triangle_mesh_view.hpp"
 
 
 namespace bem
@@ -504,25 +509,44 @@ void MeshTransfer::write_gmsh_v2_scalar_field(
     MeshTransfer::write_gmsh_v2(structure, msh_filename, "pos");
 
     const bool at_nodes = (field_plot_type == "nodes");
-    const Index num_entities = at_nodes ? structure.mesh().num_vertices() : structure.mesh().num_faces();
+    const Index num_faces = structure.mesh().num_faces();
 
-    if (field.size() != num_entities)
+    Index values_per_face = 1;
+    std::string section = "ElementData";
+    if (at_nodes)
+    {
+        values_per_face = 3;
+        section = "ElementNodeData";
+    }
+
+    if (field.size() != values_per_face * num_faces)
         throw std::invalid_argument(
-            "Field size must match the number of " +
-            std::string(at_nodes ? "vertices" : "faces") + " in the mesh."
+            "MeshTransfer::write_gmsh_v2_scalar_field(): `field` must have " +
+            std::to_string(values_per_face) + " entries per mesh face."
             );
+
+    EigMat<Float> values = field;
+    if (at_nodes)
+        values = average_at_vertices(structure, values);
 
     std::ofstream file(msh_filename + ".pos", std::ios_base::app);
     if (!file.is_open())
         throw std::runtime_error("Could not open mesh file: " + msh_filename + ".pos");
 
-    file << (at_nodes ? "$NodeData\n" : "$ElementData\n");
+    file << "$" << section << "\n";
     file << "1\n" << field_name << "\n";
     file << "1\n" << 0 << "\n";
-    file << "4\n" << 0 << "\n" << 1 << "\n" << num_entities << "\n" << "0\n";
-    for (Index ii = 0; ii < num_entities; ++ii)
-        file << (ii + 1) << " " << field(ii) << "\n";
-    file << (at_nodes ? "$EndNodeData\n" : "$EndElementData\n");
+    file << "4\n" << 0 << "\n" << 1 << "\n" << num_faces << "\n" << "0\n";
+    for (Index face = 0; face < num_faces; ++face)
+    {
+        file << (face + 1);
+        if (at_nodes)
+            file << " " << values_per_face;
+        for (Index ii = 0; ii < values_per_face; ++ii)
+            file << " " << values(0, values_per_face * face + ii);
+        file << "\n";
+    }
+    file << "$End" << section << "\n";
 
     return;
 
@@ -538,32 +562,102 @@ void MeshTransfer::write_gmsh_v2_vector_field(
     )
 {
 
-    MeshTransfer::write_gmsh_v2_scalar_field(
-        structure, msh_filename, field.colwise().norm(), "scalar_field", field_plot_type
-        );
-
     const bool at_nodes = (field_plot_type == "nodes");
-    const Index num_entities = at_nodes ? structure.mesh().num_vertices() : structure.mesh().num_faces();
+    const Index num_faces = structure.mesh().num_faces();
 
-    if (field.cols() != num_entities)
+    Index values_per_face = 1;
+    std::string section = "ElementData";
+    if (at_nodes)
+    {
+        values_per_face = 3;
+        section = "ElementNodeData";
+    }
+
+    if (field.cols() != values_per_face * num_faces)
         throw std::invalid_argument(
-            "Field size must match the number of " +
-            std::string(at_nodes ? "vertices" : "faces") + " in the mesh."
+            "MeshTransfer::write_gmsh_v2_vector_field(): `field` must have " +
+            std::to_string(values_per_face) + " columns per mesh face."
             );
+
+    EigMat<Float> values = field;
+    if (at_nodes)
+        values = average_at_vertices(structure, values);
+
+    MeshTransfer::write_gmsh_v2_scalar_field(
+        structure, msh_filename, values.colwise().norm(), "scalar_field", field_plot_type
+        );
 
     std::ofstream file(msh_filename + ".pos", std::ios_base::app);
     if (!file.is_open())
         throw std::runtime_error("Could not open mesh file: " + msh_filename + ".pos");
 
-    file << (at_nodes ? "$NodeData\n" : "$ElementData\n");
+    file << "$" << section << "\n";
     file << "1\n" << field_name << "\n";
     file << "1\n" << 0 << "\n";
-    file << "4\n" << 0 << "\n" << 3 << "\n" << num_entities << "\n" << "0\n";
-    for (Index ii = 0; ii < num_entities; ++ii)
-        file << (ii + 1) << " " << field(0, ii) << " " << field(1, ii) << " " << field(2, ii) << "\n";
-    file << (at_nodes ? "$EndNodeData\n" : "$EndElementData\n");
+    file << "4\n" << 0 << "\n" << 3 << "\n" << num_faces << "\n" << "0\n";
+    for (Index face = 0; face < num_faces; ++face)
+    {
+        file << (face + 1);
+        if (at_nodes)
+            file << " " << values_per_face;
+        for (Index ii = 0; ii < values_per_face; ++ii)
+        {
+            const Index col = values_per_face * face + ii;
+            file << " " << values(0, col) << " " << values(1, col) << " " << values(2, col);
+        }
+        file << "\n";
+    }
+    file << "$End" << section << "\n";
 
     return;
+
+};
+
+
+EigMat<Float> MeshTransfer::average_at_vertices(
+    const Structure<3>& structure,
+    ConstEigRef<EigMat<Float>> field
+    )
+{
+
+    const TriangleMesh<3>& mesh = structure.mesh();
+
+    std::vector<Index> surface (mesh.num_faces(), -1);
+    for (Index ss = 0; ss < (Index) structure.metacomponents().size(); ++ss)
+        for (const Index face : structure.metacomponents()[ss].mesh_view().face_inds())
+            surface[face] = ss;
+
+    std::map<std::array<Index, 3>, Index> slots;
+    std::vector<Index> node_slot (3 * mesh.num_faces());
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+        for (uint8_t kk = 0; kk < 3; ++kk)
+        {
+            const std::array<Index, 3> key { mesh.face_tags()[face], surface[face], mesh.faces()(kk, face) };
+            node_slot[3 * face + kk] = slots.insert({ key, (Index) slots.size() }).first->second;
+        }
+
+    EigMat<Float> sums = EigMat<Float>::Zero(field.rows(), slots.size());
+    EigRowVec<Float> weights = EigRowVec<Float>::Zero(1, slots.size());
+
+    for (Index face = 0; face < mesh.num_faces(); ++face)
+    {
+        const Triangle<3> tri = mesh.face_primitive(face);
+        for (uint8_t kk = 0; kk < 3; ++kk)
+        {
+            const EigColVecN<Float, 3> side_1 = tri.v((kk + 1) % 3) - tri.v(kk);
+            const EigColVecN<Float, 3> side_2 = tri.v((kk + 2) % 3) - tri.v(kk);
+            const Float angle = std::atan2(side_1.cross(side_2).norm(), side_1.dot(side_2));
+
+            sums.col(node_slot[3 * face + kk]) += angle * field.col(3 * face + kk);
+            weights[node_slot[3 * face + kk]] += angle;
+        }
+    }
+
+    EigMat<Float> averaged (field.rows(), field.cols());
+    for (Index node = 0; node < (Index) node_slot.size(); ++node)
+        averaged.col(node) = sums.col(node_slot[node]) / weights[node_slot[node]];
+
+    return averaged;
 
 };
 
