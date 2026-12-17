@@ -466,19 +466,20 @@ int main(int argc, char** argv)
     // triangle, which can be directly visualized in Gmsh.
 
     // All of this is accomplished easily using OpenBEM's built-in functionality to reconstruct an
-    // RWG-based field, given the coefficients, at given points on the mesh. We'll do this for both
-    // the TEFIE and NMFIE cases to compare. This requires the `rwg/function_space.hpp` header.
+    // RWG-based field, given the coefficients, at given barycentric coordinates on every mesh
+    // triangle. We'll do this for both the TEFIE and NMFIE cases to compare. This requires the
+    // `rwg/function_space.hpp` header.
 
     bem::EigMatNX<bem::Float, 3> j_surf_tefie = bem::Rwg::reconstruct_field(
         structure.mesh(), // mesh with which the field is associated
         j_tefie, // RWG coefficients computed using the TEFIE
-        structure.mesh().face_centroids() // points at which to compute field values
+        bem::EigMatNX<bem::Float, 3>::Constant(3, 1, bem::one / 3) // barycentric coordinates of each face's centroid
         ).array().real(); // Eigen syntax to keep only the real part of the computed currents
 
     bem::EigMatNX<bem::Float, 3> j_surf_nmfie = bem::Rwg::reconstruct_field(
         structure.mesh(), // mesh with which the field is associated
         j_nmfie, // RWG coefficients computed using the NMFIE
-        structure.mesh().face_centroids() // points at which to compute field values
+        bem::EigMatNX<bem::Float, 3>::Constant(3, 1, bem::one / 3) // barycentric coordinates of each face's centroid
         ).array().real(); // Eigen syntax to keep only the real part of the computed currents
 
     // Use OpenBEM's built-in Gmsh field writer to write the fields to disk.
