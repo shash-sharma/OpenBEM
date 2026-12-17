@@ -66,7 +66,7 @@ void MeshTransfer::read_gmsh_v2(
     int file_type, data_size;
     iss >> version >> file_type >> data_size;
 
-    if (version < 2.0 || version >= 3.0)
+    if (version < 2 || version >= 3)
         throw std::runtime_error(".msh file version must be 2.x");
 
     std::getline(file, line); // $EndMeshFormat

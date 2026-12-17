@@ -165,7 +165,7 @@ Complex AdaptiveTriangleQuadrature<dim>::run_recursion(
         idx_extra2_[1] = 2;
     }
     I10 += vals_main_[idx_extra2_[0]] + vals_main_[idx_extra2_[1]];
-    I10 *= area / 12.0;
+    I10 *= area / (Float)12.0;
 
     // if (level == 2) std::cout << "level: " << level << ", " << (int)idx_extra1_[0] << ", " << (int)idx_extra1_[1] << "\n==" << std::endl;
     // if (level == 2) std::cout << "level: " << level << ", " << (int)idx_extra2_[0] << ", " << (int)idx_extra2_[1] << "\n==" << std::endl;

@@ -42,7 +42,7 @@ QuadratureData<dim> IterativeGaussLineQuadrature<dim>::compute(
 
     QuadratureData<dim> qd;
 
-    if ((p2 - p1).norm() == 0.0)
+    if ((p2 - p1).norm() == 0)
     {
         qd.points = p1;
         qd.weights = EigRowVec<Float>::Zero(1, 1);

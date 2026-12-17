@@ -142,7 +142,7 @@ public:
             }
         }
 
-        return std::max(overlap1 / region1, overlap2 / region2) * 100.0;
+        return std::max(overlap1 / region1, overlap2 / region2) * (Float)100.0;
 
     };
 

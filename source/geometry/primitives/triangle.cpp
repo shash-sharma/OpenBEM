@@ -57,7 +57,7 @@ Triangle<2> Triangle<dim>::to_2d() const
     v_2d.col(0) << 0.0, 0.0;
     v_2d.col(1) << v10.norm(), 0.0;
 
-    if (v_2d.col(1)[0] == 0.0)
+    if (v_2d.col(1)[0] == 0)
         throw std::domain_error("Triangle::get_triangle_in_2d(): divide by zero.");
 
     EigMatNX<Float, dim> vn0 = v_.rightCols(1) - v_.col(0);
@@ -88,7 +88,7 @@ EigMatMN<Float, dim, dim> Triangle<dim>::local_coordinate_basis() const
     EigColVecN<Float, dim> v10 = v_.col(1) - v_.col(0);
 
     Float norm_v10 = v10.norm();
-    if (norm_v10 == 0.0)
+    if (norm_v10 == 0)
         throw std::domain_error("Triangle::local_coordinate_basis(): zero-length edge encountered.");
 
     EigMatMN<Float, dim, dim> uvw = EigMatMN<Float, dim, dim>::Zero(dim, dim);
@@ -99,7 +99,7 @@ EigMatMN<Float, dim, dim> Triangle<dim>::local_coordinate_basis() const
     u_3d.topRows(dim) = uvw.col(0);
     EigColVecN<Float, 3> nxu = normal_.cross(u_3d);
     Float norm_nxu = nxu.norm();
-    if (norm_nxu == 0.0)
+    if (norm_nxu == 0)
         throw std::domain_error("Triangle::local_coordinate_basis(): zero-division encountered.");
 
     uvw.col(1) = nxu.topRows(dim) / norm_nxu;
@@ -171,9 +171,9 @@ EigMatNX<Float, 3> Triangle<dim>::barycentric_coords(ConstEigRef<EigMatNX<Float,
 
     Float denom = (d00 * d11 - d01 * d01);
 
-    if (denom == 0.0)
+    if (denom == 0)
         throw std::domain_error("Triangle::barycentric_coords(): divide by zero.");
-    Float inv_denom = 1.0 / denom;
+    Float inv_denom = one / denom;
 
     EigRowVec<Float> d20 = v0.transpose() * v2;
     EigRowVec<Float> d21 = v1.transpose() * v2;
@@ -295,8 +295,8 @@ bool Triangle<dim>::point_in_triangle(ConstEigRef<EigColVecN<Float, dim>> r, con
     if (tri3.shortest_edge_length() < abs_tol)
         return true;
 
-    if (std::abs(tri1.normal().dot(tri2.normal()) - 1.0) < abs_tol &&
-        std::abs(tri2.normal().dot(tri3.normal()) - 1.0) < abs_tol)
+    if (std::abs(tri1.normal().dot(tri2.normal()) - one) < abs_tol &&
+        std::abs(tri2.normal().dot(tri3.normal()) - one) < abs_tol)
         return true;
 
     return false;
@@ -310,13 +310,13 @@ Float Triangle<dim>::area(ConstEigRef<EigMatMN<Float, dim, 3>> v)
 
     if constexpr (dim == 2)
     {
-        area = 0.5 * std::abs(v(0, 0) * (v(1, 1) - v(1, 2)) -
-                              v(1, 0) * (v(0, 1) - v(0, 2)) +
-                              (v(0, 1) * v(1, 2) - v(1, 1) * v(0, 2)));
+        area = half * std::abs(v(0, 0) * (v(1, 1) - v(1, 2)) -
+                               v(1, 0) * (v(0, 1) - v(0, 2)) +
+                               (v(0, 1) * v(1, 2) - v(1, 1) * v(0, 2)));
     }
     else if constexpr (dim == 3)
     {
-        area = ((v.col(1) - v.col(0)).cross(v.col(2) - v.col(0))).norm() / 2.0;
+        area = ((v.col(1) - v.col(0)).cross(v.col(2) - v.col(0))).norm() / two;
     }
 
     return area;

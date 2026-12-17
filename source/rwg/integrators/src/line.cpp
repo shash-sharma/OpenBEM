@@ -141,7 +141,7 @@ SrcResult SrcLineIntegrator::integrate(
             EigRowVec<Float> rho = Eigen::sqrt(rhosq.array());
 
             // use angular quadrature points and weights for the (near-)singular case
-            Float near_threshold = edge.length() * 1e-2;
+            Float near_threshold = edge.length() * (Float)1e-2;
             Float edge_len_lambda = edge.length() * std::real(k) / two_pi;
             bool use_angular = (rho.array() <= near_threshold).any() ||
                 edge_len_lambda >= half;

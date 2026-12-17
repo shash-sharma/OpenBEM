@@ -76,7 +76,7 @@ QuadratureData<dim> IterativeTrapzLineQuadrature<dim>::compute(
     EigColVecN<Float, dim> p = p2 - p1;
     Float line_size = p.norm();
 
-    if (line_size == 0.0)
+    if (line_size == 0)
     {
         qd.points = p1;
         qd.weights = EigRowVec<Float>::Zero(1, 1);
@@ -106,8 +106,8 @@ QuadratureData<dim> IterativeTrapzLineQuadrature<dim>::compute(
 
         weights_temp.resize(points_temp.cols());
         weights_temp.setConstant(segment_size);
-        weights_temp[0] = segment_size * 0.5;
-        weights_temp[starting_num_segments_] = segment_size * 0.5;
+        weights_temp[0] = segment_size * half;
+        weights_temp[starting_num_segments_] = segment_size * half;
 
         vals_temp = eval(points_temp);
         val = weights_temp.dot(vals_temp);
@@ -124,8 +124,8 @@ QuadratureData<dim> IterativeTrapzLineQuadrature<dim>::compute(
     Float segment_size = line_size / (points_temp.cols() - 1);
     weights_temp.resize(points_temp.cols());
     weights_temp.setConstant(segment_size);
-    weights_temp[0] = segment_size * 0.5;
-    weights_temp[starting_num_segments_] = segment_size * 0.5;
+    weights_temp[0] = segment_size * half;
+    weights_temp[starting_num_segments_] = segment_size * half;
 
     qd.points = points_temp;
     qd.weights = weights_temp;

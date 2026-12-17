@@ -100,7 +100,7 @@ EigRowVec<Complex> SingularitySubtractedTaylorHGF::compute(
 {
     EigRowVec<Float> r = (r_src.colwise() - r_obs).colwise().norm();
 
-    if (std::real(k) == 0.0)
+    if (std::real(k) == 0)
         return EigRowVec<Complex>::Zero(1, r.cols());
 
     const Float tol = KERNEL_DEFAULT_TOL;
@@ -132,7 +132,7 @@ EigMatNX<Complex, 3> SingularitySubtractedTaylorHGF::compute_grad(
     EigMatNX<Float, 3> r_diff = -(r_src.colwise() - r_obs);
     EigRowVec<Float> r = r_diff.colwise().norm();
 
-    if (std::real(k) == 0.0)
+    if (std::real(k) == 0)
         return EigMatNX<Complex, 3>::Zero(3, r.cols());
 
     const Float tol = KERNEL_DEFAULT_TOL;
@@ -149,7 +149,7 @@ EigMatNX<Complex, 3> SingularitySubtractedTaylorHGF::compute_grad(
         if ((multiplier.cwiseAbs2().array() <= tol * tol * scalar_term.cwiseAbs2().array()).all())
             break;
     }
-    scalar_term *= -1.0 / four_pi;
+    scalar_term *= -one / four_pi;
 
     return r_diff.array().rowwise() * scalar_term.array();
 }

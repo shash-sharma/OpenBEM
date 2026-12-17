@@ -296,9 +296,9 @@ int8_t GeometryOps<dim>::check_parallel_triangles(
     )
 {
     int8_t parallel = 0;
-    if (std::abs(triangle1.normal().dot(triangle2.normal()) - 1.0) <= tol)
+    if (std::abs(triangle1.normal().dot(triangle2.normal()) - one) <= tol)
         parallel = 1;
-    if (std::abs(triangle1.normal().dot(triangle2.normal()) + 1.0) <= tol)
+    if (std::abs(triangle1.normal().dot(triangle2.normal()) + one) <= tol)
         parallel = -1;
     return parallel;
 }
@@ -343,9 +343,9 @@ int8_t GeometryOps<dim>::check_parallel_edges(
     const Float tol
     )
 {
-    if (std::abs(edge1.unit_vec().dot(edge2.unit_vec()) - 1.0) <= tol)
+    if (std::abs(edge1.unit_vec().dot(edge2.unit_vec()) - one) <= tol)
         return 1;
-    if (std::abs(edge1.unit_vec().dot(edge2.unit_vec()) + 1.0) <= tol)
+    if (std::abs(edge1.unit_vec().dot(edge2.unit_vec()) + one) <= tol)
         return -1;
     return 0;
 }
